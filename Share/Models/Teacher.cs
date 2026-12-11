@@ -12,11 +12,8 @@ namespace Share.Models
         public string FirstName { get; set; }
         public string MiddleName { get; set; }
         public string LastName { get; set; }
-        public string Phone { get; set; }
         public string Email { get; set; }
-        public string Position { get; set; }
-        public DateTime HireDate { get; set; }
-        public int Activite { get; set; }
-        public int TeacherSubjectsId { get; set; }
+        public string Role { get; set; }
+        public string Password { get; set; }
     }
 }

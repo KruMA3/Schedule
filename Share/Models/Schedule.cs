@@ -11,9 +11,10 @@ namespace Share.Models
         public int Id { get; set; }
         public int RoomsId { get; set; }
         public int TeacherSubjectsId { get; set; }
-        public int CouplesId { get; set; }
+        public int NumberPair { get; set; }
         public int AcademicTermId { get; set; }
         public string PairType { get; set; }
         public int DayOfWeek { get; set; }
+        public string TypeWeek { get; set; }
     }
 }
