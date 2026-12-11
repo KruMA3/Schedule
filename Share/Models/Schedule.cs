@@ -1,0 +1,19 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Share.Models
+{
+    public class Schedule
+    {
+        public int Id { get; set; }
+        public int RoomsId { get; set; }
+        public int TeacherSubjectsId { get; set; }
+        public int CouplesId { get; set; }
+        public int AcademicTermId { get; set; }
+        public string PairType { get; set; }
+        public int DayOfWeek { get; set; }
+    }
+}
