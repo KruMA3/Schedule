@@ -9,8 +9,11 @@ namespace Share.Models
     public class TeacherSubjects
     {
         public int Id { get; set; }
-        public string SubjectsId { get; set; }
-        public string TeacherId { get; set; }
+        public int DisciplenesId { get; set; }
+        public int TeacherId { get; set; }
         public int GroupId { get; set; }
+        public int PracticeTime { get; set; }
+        public int LectureTime { get; set; }
+        public int CourseTime { get; set; }
     }
 }
