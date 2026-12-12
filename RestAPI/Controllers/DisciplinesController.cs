@@ -1,10 +1,7 @@
-<<<<<<< Updated upstream
-﻿using Microsoft.AspNetCore.Mvc;
+
+using Microsoft.AspNetCore.Mvc;
 using RestAPI.Services;
 using Share.Models;
-=======
-﻿using RestAPI.Services;
->>>>>>> Stashed changes
 
 namespace RestAPI.Controllers
 {
@@ -14,7 +11,9 @@ namespace RestAPI.Controllers
     public class DisciplinesController : ControllerBase
     {
         private readonly DisciplinesService _service;
-        public DisciplinesController(DisciplinesService service) => _service = service;
+
+        public DisciplinesController(DisciplinesService service)
+            => _service = service;
 
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Disciplines>>> GetAll()
@@ -24,7 +23,9 @@ namespace RestAPI.Controllers
         public async Task<ActionResult<Disciplines>> GetById(int id)
         {
             var item = await _service.GetByIdAsync(id);
-            return item == null ? NotFound(new { message = $"Дисциплина {id} не найдена" }) : Ok(item);
+            return item == null
+                ? NotFound(new { message = $"Дисциплина {id} не найдена" })
+                : Ok(item);
         }
 
         [HttpPost]
