@@ -7,7 +7,7 @@ namespace RestAPI.Data
     public class ScheduleDbContext : DbContext
     {
         public DbSet<Disciplines> Disciplines { get; set; }
-        public DbSet<Group> Groups { get; set; }
+        public DbSet<Group> Group { get; set; }
         public DbSet<Rooms> Rooms { get; set; }
         public DbSet<Schedule> Schedules { get; set; }
         public DbSet<Sectors> Sectors { get; set; }

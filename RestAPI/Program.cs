@@ -23,6 +23,7 @@ namespace RestAPI
 
 
             builder.Services.AddScoped<DisciplinesService>();
+            builder.Services.AddScoped<GroupService>();
 
             builder.Services.AddControllers();
             builder.Services.AddRazorPages();
