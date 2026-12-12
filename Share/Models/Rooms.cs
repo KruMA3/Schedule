@@ -13,5 +13,6 @@ namespace Share.Models
         public int CountPlace { get; set; }
         public int TypeRoomsId { get; set; }
         public int SectorsId { get; set; }
+        public TypeRooms TypeRooms { get; set; } = null;
     }
 }
