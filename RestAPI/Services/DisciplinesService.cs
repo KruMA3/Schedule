@@ -6,9 +6,9 @@ namespace RestAPI.Services
 {
     public class DisciplinesService
     {
-        private readonly RestAPI.Data.DbContext _context;
+        private readonly RestAPI.Data.ScheduleDbContext _context;
 
-        public DisciplinesService(RestAPI.Data.DbContext context)
+        public DisciplinesService(RestAPI.Data.ScheduleDbContext context)
         {
             _context = context;
         }

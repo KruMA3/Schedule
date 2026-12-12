@@ -4,7 +4,7 @@ using Share.Models;
 
 namespace RestAPI.Data
 {
-    public class DbContext : Microsoft.EntityFrameworkCore.DbContext
+    public class ScheduleDbContext : DbContext
     {
         public DbSet<Disciplines> Disciplines { get; set; }
         public DbSet<Group> Groups { get; set; }
@@ -15,7 +15,7 @@ namespace RestAPI.Data
         public DbSet<Teacher> Teachers { get; set; }
         public DbSet<TeacherSubjects> TeacherSubjects { get; set; }
 
-        public DbContext(DbContextOptions<DbContext> options)
+        public ScheduleDbContext(DbContextOptions<ScheduleDbContext> options)
             : base(options)
         {
         }

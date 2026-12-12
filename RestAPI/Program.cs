@@ -16,7 +16,7 @@ namespace RestAPI
                 ?? throw new InvalidOperationException
                     ("Строка подключения 'DefaultConnection' не найдена.");
             
-            builder.Services.AddDbContext<Data.DbContext>(options =>
+            builder.Services.AddDbContext<Data.ScheduleDbContext>(options =>
                 options.UseMySql(
                     connectionString,
                     new MySqlServerVersion(new Version(8, 0, 30))));
