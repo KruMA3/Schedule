@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using RestAPI.Data;
 using RestAPI.Services;
-using System.Data.Common;
 
 namespace RestAPI
 {
@@ -8,44 +8,64 @@ namespace RestAPI
     {
         public static void Main(string[] args)
         {
-
             var builder = WebApplication.CreateBuilder(args);
-            
-            var connectionString = 
+
+            var connectionString =
                 builder.Configuration.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException
-                    ("Строка подключения 'DefaultConnection' не найдена.");
-            
-            builder.Services.AddDbContext<Data.ScheduleDbContext>(options =>
+                ?? throw new InvalidOperationException(
+                    "Строка подключения 'DefaultConnection' не найдена.");
+
+            builder.Services.AddDbContext<ScheduleDbContext>(options =>
                 options.UseMySql(
                     connectionString,
                     new MySqlServerVersion(new Version(8, 0, 30))));
 
-
             builder.Services.AddScoped<DisciplinesService>();
             builder.Services.AddScoped<GroupService>();
+            builder.Services.AddScoped<RoomsService>();
+            builder.Services.AddScoped<ScheduleService>();
+            builder.Services.AddScoped<ScheduleTeachersService>();
+            builder.Services.AddScoped<SubstitutionService>();
+            builder.Services.AddScoped<TeacherService>();
 
             builder.Services.AddControllers();
             builder.Services.AddRazorPages();
 
+            builder.Services.AddEndpointsApiExplorer();
+            builder.Services.AddSwaggerGen(c =>
+            {
+                c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+                {
+                    Title = "StudyBD API — Расписание",
+                    Version = "v1",
+                    Description = "REST API для ИС «Компьютерное оборудование учебного заведения»"
+                });
+            });
+
             var app = builder.Build();
 
-            if (!app.Environment.IsDevelopment())
+            if (app.Environment.IsDevelopment())
+            {
+                app.UseSwagger();
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", "StudyBD API v1");
+                    c.RoutePrefix = "swagger";
+                });
+            }
+            else
             {
                 app.UseExceptionHandler("/Error");
                 app.UseHsts();
             }
 
             app.UseHttpsRedirection();
-
             app.UseRouting();
-
             app.UseAuthorization();
 
             app.MapStaticAssets();
             app.MapControllers();
-            app.MapRazorPages()
-               .WithStaticAssets();
+            app.MapRazorPages().WithStaticAssets();
 
             app.Run();
         }
