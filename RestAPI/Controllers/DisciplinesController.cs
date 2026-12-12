@@ -1,6 +1,10 @@
+<<<<<<< Updated upstream
 ﻿using Microsoft.AspNetCore.Mvc;
 using RestAPI.Services;
 using Share.Models;
+=======
+﻿using RestAPI.Services;
+>>>>>>> Stashed changes
 
 namespace RestAPI.Controllers
 {
