@@ -3,7 +3,7 @@ using Share.Models;
 
 namespace RestAPI.Data
 {
-    public class DbContection : DbContext
+    public class DbContext : Microsoft.EntityFrameworkCore.DbContext
     {
         DbSet<Disciplines> Disciplines { get; set; }
         DbSet<Group> Groups { get; set; }
@@ -14,7 +14,7 @@ namespace RestAPI.Data
         DbSet<Teacher> Teachers { get; set; }
         DbSet<TeacherSubjects> TeacherSubjects { get; set; }
 
-        public DbContection(DbContextOptions<DbContection> options) : base(options) { }
+        public DbContext(DbContextOptions<DbContext> options) : base(options) { }
 
     }
 
