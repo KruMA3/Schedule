@@ -16,15 +16,6 @@ namespace RestAPI.Data
 
         public DbContection(DbContextOptions<DbContection> options) : base(options) { }
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            if (!optionsBuilder.IsConfigured)
-            {
-                optionsBuilder.UseMySql(
-                    "server=127.0.0.1;uid=root;pwd=;database=StudyBD;",
-                    new MySqlServerVersion(new Version(8, 0, 30))
-                );
-            }
-        }
-        }
     }
+
+}
