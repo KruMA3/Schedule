@@ -16,5 +16,6 @@ namespace Share.Models
         public string PairType { get; set; }
         public int DayOfWeek { get; set; }
         public string TypeWeek { get; set; }
+        public DateTime Date { get; set; }
     }
 }

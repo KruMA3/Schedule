@@ -25,6 +25,8 @@
             <TextBox Width="120" Margin="5,0" Text="{Binding DayOfWeek}"/>
             <TextBlock Text="Неделя" VerticalAlignment="Center"/>
             <TextBox Width="40" Margin="5,0" Text="{Binding TypeWeek}"/>
+            <TextBlock Text="Дата" VerticalAlignment="Center"/>
+            <TextBox Width="40" Margin="5,0" Text="{Binding Date}"/>
             <Button Content="Добавить" Command="{Binding AddCommand}" Margin="5,0"/>
             <Button Content="Удалить" Command="{Binding DeleteCommand}" Margin="5,0"/>
         </WrapPanel>
@@ -38,6 +40,7 @@
                 <DataGridTextColumn Header="Тип пары" Binding="{Binding PairType}" Width="80*"/>
                 <DataGridTextColumn Header="День" Binding="{Binding DayOfWeek}" Width="60*"/>
                 <DataGridTextColumn Header="Неделя" Binding="{Binding TypeWeek}" Width="80*"/>
+                <DataGridTextColumn Header="Дата" Binding="{Binding Date,StringFormat=dd.MM.yyyy}" Width="80*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>
