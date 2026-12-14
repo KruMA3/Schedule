@@ -1,26 +1,40 @@
-﻿using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+﻿using System.Windows;
+using WPF.Pages;
+using WPF.Services;
 
 namespace WPF
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
-        MainWindow mainWindow;
+        private readonly ApiClient _api = new();
+
         public MainWindow()
         {
             InitializeComponent();
-            mainWindow = this;
         }
+
+        private void OpenDisciplines_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new DisciplinesPage(_api));
+
+        private void OpenGroups_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new GroupPage(_api));
+
+        private void OpenRooms_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new RoomsPage(_api));
+
+        private void OpenTeachers_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new TeacherPage(_api));
+
+        private void OpenSchedule_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new SchedulePage(_api));
+
+        private void OpenSubstitutions_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new SubstitutionPage(_api));
+
+        private void OpenRoles_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new RolesPage(_api));
+
+        private void OpenSectors_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new SectorsPage(_api));
     }
 }
