@@ -1,7 +1,7 @@
 ﻿<Page x:Class="WPF.Pages.SubstitutionPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Title="Замены" Background="Transparent">
+      Title="Расписание" Background="Transparent">
     <Grid Margin="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -14,10 +14,6 @@
                 <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="13"
                            Foreground="#0D47A1" Margin="0,0,0,6"/>
                 <WrapPanel Orientation="Horizontal">
-                    <TextBlock Text="Аудитория (Id):" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding RoomsId}"/>
-                    <TextBlock Text="Преподаватель (Id):" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding TeacherSubjectsId}"/>
                     <TextBlock Text="Пара:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="50" Margin="0,0,12,4" Text="{Binding NumberPair}"/>
                     <TextBlock Text="Семестр:" VerticalAlignment="Center" Margin="0,0,4,0"/>

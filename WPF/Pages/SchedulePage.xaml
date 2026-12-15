@@ -14,10 +14,6 @@
                 <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="13"
                            Foreground="#0D47A1" Margin="0,0,0,6"/>
                 <WrapPanel Orientation="Horizontal">
-                    <TextBlock Text="Аудитория (Id):" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding RoomsId}"/>
-                    <TextBlock Text="Преподаватель (Id):" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding TeacherSubjectsId}"/>
                     <TextBlock Text="Пара:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="50" Margin="0,0,12,4" Text="{Binding NumberPair}"/>
                     <TextBlock Text="Семестр:" VerticalAlignment="Center" Margin="0,0,4,0"/>

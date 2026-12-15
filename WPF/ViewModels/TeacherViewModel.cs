@@ -42,7 +42,7 @@ namespace WPF.ViewModels
             MiddleName = value.MiddleName;
             LastName = value.LastName;
             Email = value.Email;
-            RoleId = value.RoleId;
+            RoleId = RoleId;
             Password = "";
             IsEditMode = true;
             FormTitle = $"Редактирование преподавателя #{value.Id}";
@@ -57,7 +57,7 @@ namespace WPF.ViewModels
                 || (t.FirstName ?? "").ToLower().Contains(q)
                 || (t.MiddleName ?? "").ToLower().Contains(q)
                 || (t.Email ?? "").ToLower().Contains(q)
-                || t.RoleId.ToString().Contains(q);
+                || (t.RoleId ?? "").ToLower().Contains(q);
         }
 
         public async Task LoadAsync()
@@ -78,7 +78,7 @@ namespace WPF.ViewModels
                 Selected.MiddleName = MiddleName;
                 Selected.LastName = LastName;
                 Selected.Email = Email;
-                Selected.RoleId = RoleId;
+                RoleId = RoleId;
                 Selected.Password = Password;
                 await _api.UpdateTeacherAsync(Selected.Id, Selected);
             }
@@ -124,7 +124,7 @@ namespace WPF.ViewModels
             var rows = View.Cast<Teacher>().Select(t => new[]
             {
                 t.Id.ToString(), t.LastName, t.FirstName, t.MiddleName,
-                t.Email, t.RoleId.ToString()
+                t.Email, t.RoleId ?? ""
             }).ToList();
             PdfExporter.Export("Преподаватели", headers, rows);
         }

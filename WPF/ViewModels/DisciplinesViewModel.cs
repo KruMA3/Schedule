@@ -18,8 +18,6 @@ namespace WPF.ViewModels
         [ObservableProperty] private Disciplines? selected;
         [ObservableProperty] private string name = "";
         [ObservableProperty] private string code = "";
-        [ObservableProperty] private string description = "";
-        [ObservableProperty] private string assessmentCriteria = "";
         [ObservableProperty] private string searchText = "";
         [ObservableProperty] private bool isEditMode;
         [ObservableProperty] private string formTitle = "Новая дисциплина";
@@ -38,8 +36,6 @@ namespace WPF.ViewModels
             if (value == null) return;
             Name = value.Name;
             Code = value.Code;
-            Description = value.Description ?? "";
-            AssessmentCriteria = value.AssessmentCriteria ?? "";
             IsEditMode = true;
             FormTitle = $"Редактирование дисциплины #{value.Id}";
         }
@@ -50,8 +46,7 @@ namespace WPF.ViewModels
             if (obj is not Disciplines d) return false;
             var q = SearchText.Trim().ToLower();
             return (d.Name ?? "").ToLower().Contains(q)
-                || (d.Code ?? "").ToLower().Contains(q)
-                || (d.Description ?? "").ToLower().Contains(q);
+                || (d.Code ?? "").ToLower().Contains(q);
         }
 
         public async Task LoadAsync()
@@ -70,8 +65,6 @@ namespace WPF.ViewModels
             {
                 Selected.Name = Name;
                 Selected.Code = Code;
-                Selected.Description = Description;
-                Selected.AssessmentCriteria = AssessmentCriteria;
                 await _api.UpdateDisciplineAsync(Selected.Id, Selected);
             }
             else
@@ -79,9 +72,7 @@ namespace WPF.ViewModels
                 var created = await _api.CreateDisciplineAsync(new Disciplines
                 {
                     Name = Name,
-                    Code = Code,
-                    Description = Description,
-                    AssessmentCriteria = AssessmentCriteria
+                    Code = Code
                 });
                 if (created != null) Items.Add(created);
             }
@@ -93,7 +84,7 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
-            Name = ""; Code = ""; Description = ""; AssessmentCriteria = "";
+            Name = ""; Code = "";
             IsEditMode = false; FormTitle = "Новая дисциплина";
         }
 
@@ -109,10 +100,10 @@ namespace WPF.ViewModels
         [RelayCommand]
         private void ExportPdf()
         {
-            var headers = new[] { "Id", "Название", "Код", "Описание" };
+            var headers = new[] { "Id", "Название", "Код" };
             var rows = View.Cast<Disciplines>().Select(d => new[]
             {
-                d.Id.ToString(), d.Name, d.Code, d.Description ?? ""
+                d.Id.ToString(), d.Name, d.Code
             }).ToList();
             PdfExporter.Export("Дисциплины", headers, rows);
         }

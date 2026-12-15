@@ -16,8 +16,6 @@ namespace WPF.ViewModels
         public ICollectionView View { get; }
 
         [ObservableProperty] private Substitution? selected;
-        [ObservableProperty] private int roomsId = 1;
-        [ObservableProperty] private int teacherSubjectsId = 1;
         [ObservableProperty] private int numberPair = 1;
         [ObservableProperty] private int academicTerm = 1;
         [ObservableProperty] private string pairType = "WholeGroup";
@@ -40,8 +38,6 @@ namespace WPF.ViewModels
         partial void OnSelectedChanged(Substitution? value)
         {
             if (value == null) return;
-            RoomsId = value.SubstitutionRooms.FirstOrDefault()?.RoomId ?? 1;
-            TeacherSubjectsId = value.SubstitutionTeachers.FirstOrDefault()?.TeacherSubjectsId ?? 1;
             NumberPair = value.NumberPair;
             AcademicTerm = value.AcademicTerm;
             PairType = value.PairType;
@@ -72,35 +68,30 @@ namespace WPF.ViewModels
             View.Refresh();
         }
 
-        private Substitution BuildModel(int? id = null)
-        {
-            var model = new Substitution
-            {
-                NumberPair = NumberPair,
-                AcademicTerm = AcademicTerm,
-                PairType = PairType,
-                DayOfWeek = DayOfWeek,
-                TypeWeek = TypeWeek,
-                Date = Date
-            };
-            if (id.HasValue) model.Id = id.Value;
-
-            model.SubstitutionRooms.Add(new SubstitutionRooms { RoomId = RoomsId });
-            model.SubstitutionTeachers.Add(new SubstitutionTeachers { TeacherSubjectsId = TeacherSubjectsId });
-            return model;
-        }
-
         [RelayCommand]
         private async Task SaveAsync()
         {
             if (IsEditMode && Selected != null)
             {
-                var model = BuildModel(Selected.Id);
-                await _api.UpdateSubstitutionAsync(Selected.Id, model);
+                Selected.NumberPair = NumberPair;
+                Selected.AcademicTerm = AcademicTerm;
+                Selected.PairType = PairType;
+                Selected.DayOfWeek = DayOfWeek;
+                Selected.TypeWeek = TypeWeek;
+                Selected.Date = Date;
+                await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
             }
             else
             {
-                var created = await _api.CreateSubstitutionAsync(BuildModel());
+                var created = await _api.CreateSubstitutionAsync(new Substitution
+                {
+                    NumberPair = NumberPair,
+                    AcademicTerm = AcademicTerm,
+                    PairType = PairType,
+                    DayOfWeek = DayOfWeek,
+                    TypeWeek = TypeWeek,
+                    Date = Date
+                });
                 if (created != null) Items.Add(created);
             }
             ResetForm();
@@ -111,7 +102,7 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
-            RoomsId = 1; TeacherSubjectsId = 1; NumberPair = 1; AcademicTerm = 1;
+            NumberPair = 1; AcademicTerm = 1;
             PairType = "WholeGroup"; DayOfWeek = 1; TypeWeek = "EveryWeek";
             Date = DateTime.Today;
             IsEditMode = false; FormTitle = "Новая замена";
