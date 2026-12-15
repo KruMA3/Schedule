@@ -1,9 +1,7 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using Share.Models;
-using System.Collections.ObjectModel;
-using System.Windows.Controls.Primitives;
-using System.Xml.Linq;
 using WPF.Services;
 
 namespace WPF.ViewModels
@@ -13,35 +11,36 @@ namespace WPF.ViewModels
         private readonly ApiClient _api;
 
         public ObservableCollection<Roles> Items { get; } = new();
+        public ICollectionView View { get; }
 
-        [ObservableProperty] private Roles? selected;
-        [ObservableProperty] private string name = "";
+        private string _searchText = "";
+        public string SearchText
+        {
+            get => _searchText;
+            set { SetProperty(ref _searchText, value); View.Refresh(); }
+        }
 
-        public RolesViewModel(ApiClient api) => _api = api;
+        public RolesViewModel(ApiClient api)
+        {
+            _api = api;
+            View = CollectionViewSource.GetDefaultView(Items);
+            View.Filter = FilterItem;
+        }
+
+        private bool FilterItem(object obj)
+        {
+            if (string.IsNullOrWhiteSpace(SearchText)) return true;
+            if (obj is not Roles r) return false;
+            var q = SearchText.Trim().ToLower();
+            return (r.Name ?? "").ToLower().Contains(q) || r.Id.ToString().Contains(q);
+        }
 
         public async Task LoadAsync()
         {
             Items.Clear();
             var list = await _api.GetRolesAsync();
             if (list != null) foreach (var r in list) Items.Add(r);
-        }
-
-        [RelayCommand]
-        private async Task AddAsync()
-        {
-            if (string.IsNullOrWhiteSpace(Name)) return;
-            var created = await _api.CreateRoleAsync(new Roles { Name = Name });
-            if (created != null) Items.Add(created);
-            Name = "";
-        }
-
-        [RelayCommand]
-        private async Task DeleteAsync()
-        {
-            if (Selected == null) return;
-            await _api.DeleteRoleAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null;
+            View.Refresh();
         }
     }
 }

@@ -4,19 +4,16 @@ using WPF.ViewModels;
 
 namespace WPF.Pages
 {
-    /// <summary>
-    /// Логика взаимодействия для TeacherSubjectsPage.xaml
-    /// </summary>
     public partial class TeacherSubjectsPage : Page
     {
-        private readonly TeacherViewModel _vm;
+        private readonly TeacherSubjectsViewModel _vm;
+
         public TeacherSubjectsPage(ApiClient api)
         {
             InitializeComponent();
-            _vm = new TeacherViewModel(api);
+            _vm = new TeacherSubjectsViewModel(api);
             DataContext = _vm;
             Loaded += async (_, _) => await _vm.LoadAsync();
-
         }
     }
 }
