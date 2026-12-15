@@ -111,5 +111,46 @@ namespace WPF.Services
 
         public Task DeleteSectorAsync(int id)
             => _http.DeleteAsync($"api/Sectors/{id}");
+
+        public async Task<bool> UpdateDisciplineAsync(int id, Disciplines models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Disciplines/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateGroupAsync(int id, Group models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Group/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateRoleAsync(int id, Roles models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Roles/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateRoomAsync(int id, Rooms models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Rooms/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateTeacherAsync(int id, Teacher models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Teacher/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateSubstitutionAsync(int id, Substitution models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Substitution/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateScheduleAsync(int id, Schedule models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Schedule/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
+        public async Task<bool> UpdateSectorAsync(int id, Sectors models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/Sectors/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
     }
 }
