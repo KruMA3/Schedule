@@ -14,6 +14,7 @@
                 <Button Content="Замены"          Click="OpenSubstitutions_Click"  Margin="4" Padding="10,4"/>
                 <Button Content="Роли"            Click="OpenRoles_Click"          Margin="4" Padding="10,4"/>
                 <Button Content="Секторы"         Click="OpenSectors_Click"        Margin="4" Padding="10,4"/>
+                <Button Content="Учителя и Дисциплины"         Click="OpenTeacherSubjects_Click" Margin="4" Padding="10,4"/>
             </WrapPanel>
         </Border>
         <Frame x:Name="frame" NavigationUIVisibility="Hidden"/>

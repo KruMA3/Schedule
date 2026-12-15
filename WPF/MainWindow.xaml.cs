@@ -36,5 +36,7 @@ namespace WPF
 
         private void OpenSectors_Click(object sender, RoutedEventArgs e)
             => frame.Navigate(new SectorsPage(_api));
+        private void OpenTeacherSubjects_Click(object sender, RoutedEventArgs e)
+            => frame.Navigate(new TeacherSubjectsPage(_api));
     }
 }

@@ -152,5 +152,23 @@ namespace WPF.Services
             var resp = await _http.PutAsJsonAsync($"api/Sectors/{id}", models);
             return resp.IsSuccessStatusCode;
         }
+
+        public Task<List<TeacherSubjects>?> GetTeacherSubjectAsync()
+            => _http.GetFromJsonAsync<List<TeacherSubjects>>("api/TeacherSubjects");
+
+        public async Task<TeacherSubjects?> CreateTeacherSubjectAsync(TeacherSubjects model)
+        {
+            var resp = await _http.PostAsJsonAsync("api/TeacherSubjects", model);
+            resp.EnsureSuccessStatusCode();
+            return await resp.Content.ReadFromJsonAsync<TeacherSubjects>();
+        }
+
+        public Task DeleteTeacherSubjectAsync(int id)
+            => _http.DeleteAsync($"api/TeacherSubjects/{id}");
+        public async Task<bool> UpdateTeacherSubjectAsync(int id, TeacherSubjects models)
+        {
+            var resp = await _http.PutAsJsonAsync($"api/TeacherSubjects/{id}", models);
+            return resp.IsSuccessStatusCode;
+        }
     }
 }
