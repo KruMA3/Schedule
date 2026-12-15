@@ -11,13 +11,13 @@
         <Border Grid.Row="0" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,10">
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Код Дисциплины:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox Width="120" Margin="0,0,12,4" Text="{Binding DisciplinesId}"/>
+                <TextBox Width="60" Margin="0,0,12,4" Text="{Binding DisciplinesId}"/>
                 <TextBlock Text="Код Преподавателя:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox Width="120" Margin="0,0,12,4" Text="{Binding TeacherId}"/>
+                <TextBox Width="60" Margin="0,0,12,4" Text="{Binding TeacherId}"/>
                 <TextBlock Text="Код Группы:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox Width="120" Margin="0,0,12,4" Text="{Binding GroupId}"/>
+                <TextBox Width="60" Margin="0,0,12,4" Text="{Binding GroupId}"/>
                 <TextBlock Text="Время на практики:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox Width="160" Margin="0,0,12,4" Text="{Binding PracticeTime}"/>
+                <TextBox Width="120" Margin="0,0,12,4" Text="{Binding PracticeTime}"/>
                 <TextBlock Text="Время на лекции:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <TextBox Width="120" Margin="0,0,12,4" Text="{Binding LectureTime}"/>
                 <TextBlock Text="Время на курс:" VerticalAlignment="Center" Margin="0,0,4,0"/>
