@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
@@ -38,11 +40,15 @@ namespace Share.Models
         /// <summary>
         /// Тип помещения.
         /// </summary>
+        [JsonIgnore]
+        [ValidateNever]
         public TypeRooms TypeRooms { get; set; } = null!;
 
         /// <summary>
         /// Сектор помещения.
         /// </summary>
+        [JsonIgnore]
+        [ValidateNever]
         public Sectors Sectors { get; set; } = null!;
     }
 }

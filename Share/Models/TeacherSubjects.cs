@@ -1,4 +1,6 @@
-﻿namespace Share.Models
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+
+namespace Share.Models
 {
     /// <summary>
     /// Представляет связь преподавателя, дисциплины и группы.
@@ -43,16 +45,19 @@
         /// <summary>
         /// Дисциплина.
         /// </summary>
+        [ValidateNever]
         public Disciplines Disciplines { get; set; }
 
         /// <summary>
         /// Преподаватель.
         /// </summary>
+        [ValidateNever]
         public Teacher Teacher { get; set; }
 
         /// <summary>
         /// Группа.
         /// </summary>
+        [ValidateNever]
         public Group Group { get; set; }
 
         /// <summary>

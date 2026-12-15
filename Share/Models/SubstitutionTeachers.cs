@@ -1,4 +1,6 @@
-﻿namespace Share.Models
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+
+namespace Share.Models
 {
     /// <summary>
     /// Представляет связь замены занятия с преподавателем и дисциплиной.
@@ -23,11 +25,13 @@
         /// <summary>
         /// Связь преподавателя с дисциплиной.
         /// </summary>
+        [ValidateNever]
         public TeacherSubjects TeacherSubjects { get; set; }
 
         /// <summary>
         /// Замена, к которой относится преподаватель.
         /// </summary>
+        [ValidateNever]
         public Substitution Substitution { get; set; }
     }
 }

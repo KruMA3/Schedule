@@ -1,4 +1,6 @@
 ﻿
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+
 namespace Share.Models
 {
     /// <summary>
@@ -24,11 +26,13 @@ namespace Share.Models
         /// <summary>
         /// Преподаватель и дисциплина.
         /// </summary>
+        [ValidateNever]
         public TeacherSubjects TeacherSubjects { get; set; }
 
         /// <summary>
         /// Занятие расписания.
         /// </summary>
+        [ValidateNever]
         public Schedule Schedule { get; set; }
     }
 }
