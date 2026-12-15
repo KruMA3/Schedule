@@ -1,42 +1,89 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
 using Share.Models;
 
 namespace RestAPI.Services
 {
+    /// <summary>
+    /// Сервис для работы с преподавателями.
+    /// </summary>
     public class TeacherService
     {
         private readonly ScheduleDbContext _context;
+
         public TeacherService(ScheduleDbContext context) => _context = context;
 
+        /// <summary>
+        /// Получение списка всех преподавателей.
+        /// </summary>
         public async Task<List<Teacher>> GetAllAsync()
-            => await _context.Teachers.AsNoTracking().ToListAsync();
+        {
+            return await _context.Teacher
+                .AsNoTracking()
+                .Include(t => t.Role)
+                .ToListAsync();
+        }
 
+        /// <summary>
+        /// Получает преподавателя по идентификатору.
+        /// </summary>
         public async Task<Teacher?> GetByIdAsync(int id)
-            => await _context.Teachers.FindAsync(id);
+        {
+            return await _context.Teacher
+                .AsNoTracking()
+                .Include(t => t.Role)
+                .FirstOrDefaultAsync(t => t.Id == id);
+        }
 
+        /// <summary>
+        /// Создает нового преподавателя.
+        /// </summary>
         public async Task<Teacher> CreateAsync(Teacher model)
         {
-            _context.Teachers.Add(model);
+            _context.Teacher.Add(model);
             await _context.SaveChangesAsync();
+
             return model;
         }
 
+        /// <summary>
+        /// Обновляет данные преподавателя.
+        /// </summary>
         public async Task<bool> UpdateAsync(int id, Teacher model)
         {
-            if (id != model.Id) return false;
-            if (!await _context.Teachers.AnyAsync(t => t.Id == id)) return false;
-            _context.Entry(model).State = EntityState.Modified;
+            var teacher = await _context.Teacher.FindAsync(id);
+
+            if (teacher == null)
+                return false;
+
+            teacher.FirstName = model.FirstName;
+            teacher.MiddleName = model.MiddleName;
+            teacher.LastName = model.LastName;
+            teacher.Email = model.Email;
+            teacher.RoleId = model.RoleId;
+
+            if (!string.IsNullOrWhiteSpace(model.Password))
+                teacher.Password = model.Password;
+
             await _context.SaveChangesAsync();
+
             return true;
         }
 
+        /// <summary>
+        /// Удаляет преподавателя.
+        /// </summary>
         public async Task<bool> DeleteAsync(int id)
         {
-            var item = await _context.Teachers.FindAsync(id);
-            if (item == null) return false;
-            _context.Teachers.Remove(item);
+            var teacher = await _context.Teacher.FindAsync(id);
+
+            if (teacher == null)
+                return false;
+
+            _context.Teacher.Remove(teacher);
             await _context.SaveChangesAsync();
+
             return true;
         }
     }

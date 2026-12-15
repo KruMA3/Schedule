@@ -212,8 +212,6 @@ namespace RestAPI.Controllers
             }
         }
 
-
-
         /// <summary>
         /// Удаляет дисциплину по её идентификатору.
         /// </summary>

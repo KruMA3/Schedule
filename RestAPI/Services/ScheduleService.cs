@@ -1,42 +1,157 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
 using Share.Models;
 
 namespace RestAPI.Services
 {
+    /// <summary>
+    /// Сервис для управления расписанием.
+    /// </summary>
     public class ScheduleService
     {
         private readonly ScheduleDbContext _context;
-        public ScheduleService(ScheduleDbContext context) => _context = context;
 
-        public async Task<List<Schedule>> GetAllAsync()
-            => await _context.Schedules.AsNoTracking().ToListAsync();
-
-        public async Task<Schedule?> GetByIdAsync(int id)
-            => await _context.Schedules.FindAsync(id);
-
-        public async Task<Schedule> CreateAsync(Schedule model)
+        public ScheduleService(ScheduleDbContext context)
         {
-            _context.Schedules.Add(model);
-            await _context.SaveChangesAsync();
-            return model;
+            _context = context;
         }
 
+        /// <summary>
+        /// Получает список всех занятий.
+        /// </summary>
+        public async Task<List<Schedule>> GetAllAsync()
+        {
+            return await _context.Schedule
+                .AsNoTracking()
+                .Include(s => s.ScheduleRooms)
+                    .ThenInclude(sr => sr.Room)
+                .Include(s => s.ScheduleTeachers)
+                    .ThenInclude(st => st.TeacherSubjects)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Получает занятие по идентификатору.
+        /// </summary>
+        public async Task<Schedule?> GetByIdAsync(int id)
+        {
+            return await _context.Schedule
+                .AsNoTracking()
+                .Include(s => s.ScheduleRooms)
+                    .ThenInclude(sr => sr.Room)
+                .Include(s => s.ScheduleTeachers)
+                    .ThenInclude(st => st.TeacherSubjects)
+                .FirstOrDefaultAsync(s => s.Id == id);
+        }
+
+        /// <summary>
+        /// Создаёт новое занятие.
+        /// </summary>
+        public async Task<Schedule> CreateAsync(Schedule model)
+        {
+            var item = new Schedule
+            {
+                NumberPair = model.NumberPair,
+                AcademicTerm = model.AcademicTerm,
+                PairType = model.PairType,
+                DayOfWeek = model.DayOfWeek,
+                TypeWeek = model.TypeWeek,
+                Date = model.Date
+            };
+
+            foreach (var room in model.ScheduleRooms)
+            {
+                item.ScheduleRooms.Add(new ScheduleRooms
+                {
+                    RoomId = room.RoomId
+                });
+            }
+
+            foreach (var teacher in model.ScheduleTeachers)
+            {
+                item.ScheduleTeachers.Add(new ScheduleTeachers
+                {
+                    TeacherSubjectsId = teacher.TeacherSubjectsId
+                });
+            }
+
+            _context.Schedule.Add(item);
+
+            await _context.SaveChangesAsync();
+
+            return item;
+        }
+
+        /// <summary>
+        /// Обновляет существующее занятие.
+        /// </summary>
         public async Task<bool> UpdateAsync(int id, Schedule model)
         {
-            if (id != model.Id) return false;
-            if (!await _context.Schedules.AnyAsync(s => s.Id == id)) return false;
-            _context.Entry(model).State = EntityState.Modified;
+            var item = await _context.Schedule
+                .Include(s => s.ScheduleRooms)
+                .Include(s => s.ScheduleTeachers)
+                .FirstOrDefaultAsync(s => s.Id == id);
+
+            if (item == null)
+                return false;
+
+            item.NumberPair = model.NumberPair;
+            item.AcademicTerm = model.AcademicTerm;
+            item.PairType = model.PairType;
+            item.DayOfWeek = model.DayOfWeek;
+            item.TypeWeek = model.TypeWeek;
+            item.Date = model.Date;
+
+            _context.ScheduleRooms.RemoveRange(item.ScheduleRooms);
+            item.ScheduleRooms.Clear();
+
+            foreach (var room in model.ScheduleRooms)
+            {
+                item.ScheduleRooms.Add(new ScheduleRooms
+                {
+                    RoomId = room.RoomId,
+                    ScheduleId = item.Id
+                });
+            }
+
+            _context.ScheduleTeachers.RemoveRange(item.ScheduleTeachers);
+            item.ScheduleTeachers.Clear();
+
+            foreach (var teacher in model.ScheduleTeachers)
+            {
+                item.ScheduleTeachers.Add(new ScheduleTeachers
+                {
+                    TeacherSubjectsId = teacher.TeacherSubjectsId,
+                    ScheduleId = item.Id
+                });
+            }
+
             await _context.SaveChangesAsync();
+
             return true;
         }
 
+        /// <summary>
+        /// Удаляет занятие.
+        /// </summary>
         public async Task<bool> DeleteAsync(int id)
         {
-            var item = await _context.Schedules.FindAsync(id);
-            if (item == null) return false;
-            _context.Schedules.Remove(item);
+            var item = await _context.Schedule
+                .Include(s => s.ScheduleRooms)
+                .Include(s => s.ScheduleTeachers)
+                .FirstOrDefaultAsync(s => s.Id == id);
+
+            if (item == null)
+                return false;
+
+            _context.ScheduleRooms.RemoveRange(item.ScheduleRooms);
+            _context.ScheduleTeachers.RemoveRange(item.ScheduleTeachers);
+
+            _context.Schedule.Remove(item);
+
             await _context.SaveChangesAsync();
+
             return true;
         }
     }

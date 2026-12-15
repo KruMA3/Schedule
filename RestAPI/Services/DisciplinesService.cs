@@ -4,11 +4,17 @@ using Share.Models;
 
 namespace RestAPI.Services
 {
+    /// <summary>
+    ///  Сервис для работы с преподавателями.
+    /// </summary>
     public class DisciplinesService
     {
         private readonly ScheduleDbContext _context;
         public DisciplinesService(ScheduleDbContext context) => _context = context;
 
+        /// <summary>
+        ///  Получение списка всех дисциплин.
+        /// </summary>
         public async Task<List<Disciplines>> GetAllAsync()
         {
             return await _context.Disciplines
@@ -16,6 +22,9 @@ namespace RestAPI.Services
                 .ToListAsync();
         }
 
+        /// <summary>
+        ///  Получение дисциплины по идентификатору.
+        /// </summary>
         public async Task<Disciplines?> GetByIdAsync(int id)
         {
             return await _context.Disciplines
@@ -23,6 +32,9 @@ namespace RestAPI.Services
                 .FirstOrDefaultAsync(d => d.Id == id);
         }
 
+        /// <summary>
+        ///  Создает новую дисциплину.
+        /// </summary>
         public async Task<Disciplines> CreateAsync(Disciplines model)
         {
             _context.Disciplines.Add(model);
@@ -31,6 +43,9 @@ namespace RestAPI.Services
             return model;
         }
 
+        /// <summary>
+        ///  Обновляет данные дисциплины.
+        /// </summary>
         public async Task<bool> UpdateAsync(int id, Disciplines model)
         {
             var existingDiscipline = await _context.Disciplines
@@ -49,6 +64,9 @@ namespace RestAPI.Services
             return true;
         }
 
+        /// <summary>
+        ///  Удаляет дисциплину.
+        /// </summary>
         public async Task<bool> DeleteAsync(int id)
         {
             var discipline = await _context.Disciplines.FindAsync(id);
