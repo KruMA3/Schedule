@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System.ComponentModel.DataAnnotations;
 
 namespace Share.Models
 {
@@ -49,6 +50,7 @@ namespace Share.Models
         /// <summary>
         /// Пользовательская роль преподавателя.
         /// </summary>
+        [ValidateNever]
         public Roles Role { get; set; } = null!;
 
         /// <summary>

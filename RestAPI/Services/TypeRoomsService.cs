@@ -38,10 +38,15 @@ namespace RestAPI.Services
         /// </summary>
         public async Task<TypeRooms> CreateAsync(TypeRooms model)
         {
-            _context.TypeRooms.Add(model);
+            var typeRoom = new TypeRooms
+            {
+                TypeName = model.TypeName
+            };
+
+            _context.TypeRooms.Add(typeRoom);
             await _context.SaveChangesAsync();
 
-            return model;
+            return typeRoom;
         }
 
         /// <summary>

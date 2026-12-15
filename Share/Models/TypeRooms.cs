@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
@@ -22,6 +23,7 @@ namespace Share.Models
         /// <summary>
         /// Список помещений данного типа.
         /// </summary>
+        [JsonIgnore]
         public ICollection<Rooms> Rooms { get; set; } = new List<Rooms>();
     }
 }

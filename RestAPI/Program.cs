@@ -29,6 +29,7 @@ namespace RestAPI
             builder.Services.AddScoped<TypeRoomsService>();
             builder.Services.AddScoped<SectorsService>();
             builder.Services.AddScoped<RolesService>();
+            builder.Services.AddScoped<TeacherSubjectsService>();
 
             builder.Services.AddControllers();
             builder.Services.AddRazorPages();

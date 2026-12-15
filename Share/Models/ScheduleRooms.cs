@@ -1,4 +1,6 @@
-﻿namespace Share.Models
+﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+
+namespace Share.Models
 {
     /// <summary>
     /// Представляет связь занятия с аудиторией.
@@ -23,11 +25,13 @@
         /// <summary>
         /// Аудитория, связанная с занятием.
         /// </summary>
+        [ValidateNever]
         public Rooms Room { get; set; }
 
         /// <summary>
         /// Занятие, к которому относится аудитория.
         /// </summary>
+        [ValidateNever]
         public Schedule Schedule { get; set; }
     }
 }
