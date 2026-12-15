@@ -1,19 +1,61 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Share.Models
 {
+    /// <summary>
+    /// Представляет преподавателя.
+    /// </summary>
     public class Teacher
     {
+        /// <summary>
+        /// Уникальный идентификатор преподавателя.
+        /// </summary>
         public int Id { get; set; }
-        public string FirstName { get; set; }
-        public string MiddleName { get; set; }
-        public string LastName { get; set; }
-        public string Email { get; set; }
-        public string Role { get; set; }
-        public string Password { get; set; }
+
+        /// <summary>
+        /// Имя преподавателя.
+        /// </summary>
+        [Required(ErrorMessage = "Имя преподавателя обязательно")]
+        [StringLength(255)]
+        public string FirstName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Отчество преподавателя.
+        /// </summary>
+        [Required(ErrorMessage = "Отчество преподавателя обязательно")]
+        [StringLength(255)]
+        public string MiddleName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Фамилия преподавателя.
+        /// </summary>
+        [Required(ErrorMessage = "Фамилия преподавателя обязательна")]
+        [StringLength(255)]
+        public string LastName { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Почта преподавателя.
+        /// </summary>
+        [Required(ErrorMessage = "Email обязателен")]
+        [StringLength(255)]
+        [EmailAddress(ErrorMessage = "Некорректный формат Email")]
+        public string Email { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Идентификатор роли преподавателя.
+        /// </summary>
+        public int RoleId { get; set; }
+
+        /// <summary>
+        /// Пользовательская роль преподавателя.
+        /// </summary>
+        public Roles Role { get; set; } = null!;
+
+        /// <summary>
+        /// Пароль преподавателя.
+        /// </summary>
+        [Required(ErrorMessage = "Пароль обязателен")]
+        [StringLength(255)]
+        public string Password { get; set; } = string.Empty;
     }
 }
