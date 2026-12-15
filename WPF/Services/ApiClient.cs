@@ -7,7 +7,7 @@ namespace WPF.Services
     public class ApiClient
     {
         private readonly HttpClient _http;
-        public ApiClient(string baseUrl = "https://localhost:7001")
+        public ApiClient(string baseUrl = "https://localhost:7079")
         {
             _http = new HttpClient { BaseAddress = new Uri(baseUrl) };
         }

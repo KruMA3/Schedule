@@ -7,16 +7,6 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-
-        <Border Grid.Row="0" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,10">
-            <WrapPanel Orientation="Horizontal">
-                <TextBlock Text="Название роли:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <TextBox Width="200" Margin="0,0,12,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-                <Button Content="Добавить" Command="{Binding AddCommand}" Margin="0,0,6,4" Padding="10,4"/>
-                <Button Content="Удалить" Command="{Binding DeleteCommand}" Margin="0,0,0,4" Padding="10,4"/>
-            </WrapPanel>
-        </Border>
-
         <DataGrid Grid.Row="1"
                   ItemsSource="{Binding Items}"
                   SelectedItem="{Binding Selected}"
