@@ -96,8 +96,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <!-- Кнопка "Сброс" / "Поиск" / "Экспорт" — синяя -->
         <Style x:Key="BtnBlue" TargetType="Button">
             <Setter Property="Background" Value="#2196F3"/>
             <Setter Property="Foreground" Value="White"/>
@@ -142,18 +140,16 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#FFFFFF44"/>
+                                <Setter TargetName="b" Property="Background" Value="#D0D7DE"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#FFFFFF66"/>
+                                <Setter TargetName="b" Property="Background" Value="#D0D7DE"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <!-- Стиль для карточки-панели -->
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="#FFFFFFFF"/>
             <Setter Property="BorderBrush" Value="#D0D7DE"/>
