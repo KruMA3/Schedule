@@ -20,7 +20,7 @@ namespace WPF.ViewModels
         [ObservableProperty] private string middleName = "";
         [ObservableProperty] private string lastName = "";
         [ObservableProperty] private string email = "";
-        [ObservableProperty] private int roleId = 1;
+        [ObservableProperty] private string roleId = "1";
         [ObservableProperty] private string password = "";
         [ObservableProperty] private string searchText = "";
         [ObservableProperty] private bool isEditMode;
@@ -42,7 +42,7 @@ namespace WPF.ViewModels
             MiddleName = value.MiddleName;
             LastName = value.LastName;
             Email = value.Email;
-            RoleId = RoleId;
+            RoleId = value.RoleId;
             Password = "";
             IsEditMode = true;
             FormTitle = $"Редактирование преподавателя #{value.Id}";
@@ -78,7 +78,7 @@ namespace WPF.ViewModels
                 Selected.MiddleName = MiddleName;
                 Selected.LastName = LastName;
                 Selected.Email = Email;
-                RoleId = RoleId;
+                Selected.RoleId = RoleId;
                 Selected.Password = Password;
                 await _api.UpdateTeacherAsync(Selected.Id, Selected);
             }
@@ -104,7 +104,7 @@ namespace WPF.ViewModels
         private void ResetForm()
         {
             FirstName = ""; MiddleName = ""; LastName = ""; Email = "";
-            RoleId = 1; Password = "";
+            RoleId = "1"; Password = "";
             IsEditMode = false; FormTitle = "Новый преподаватель";
         }
 

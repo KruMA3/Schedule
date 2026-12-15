@@ -28,6 +28,7 @@ namespace WPF.Services
 
         public Task DeleteDisciplineAsync(int id)
             => _http.DeleteAsync($"api/Disciplines/{id}");
+
         public Task<List<Group>?> GetGroupsAsync()
             => _http.GetFromJsonAsync<List<Group>>("api/Group");
 
@@ -91,6 +92,7 @@ namespace WPF.Services
 
         public Task DeleteScheduleAsync(int id)
             => _http.DeleteAsync($"api/Schedule/{id}");
+
         public Task<List<Substitution>?> GetSubstitutionsAsync()
             => _http.GetFromJsonAsync<List<Substitution>>("api/Substitution");
 
@@ -106,8 +108,10 @@ namespace WPF.Services
 
         public Task DeleteSubstitutionAsync(int id)
             => _http.DeleteAsync($"api/Substitution/{id}");
+
         public Task<List<Roles>?> GetRolesAsync()
             => _http.GetFromJsonAsync<List<Roles>>("api/Roles");
+
         public Task<List<Sectors>?> GetSectorsAsync()
             => _http.GetFromJsonAsync<List<Sectors>>("api/Sectors");
 
@@ -123,6 +127,7 @@ namespace WPF.Services
 
         public Task DeleteSectorAsync(int id)
             => _http.DeleteAsync($"api/Sectors/{id}");
+
         public Task<List<TeacherSubjects>?> GetTeacherSubjectsAsync()
             => _http.GetFromJsonAsync<List<TeacherSubjects>>("api/TeacherSubjects");
 
@@ -138,8 +143,5 @@ namespace WPF.Services
 
         public Task DeleteTeacherSubjectAsync(int id)
             => _http.DeleteAsync($"api/TeacherSubjects/{id}");
-
-        public Task<List<TypeRooms>?> GetTypeRoomsAsync()
-            => _http.GetFromJsonAsync<List<TypeRooms>>("api/TypeRooms");
     }
 }

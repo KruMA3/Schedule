@@ -14,12 +14,7 @@ namespace WPF.ViewModels
         public ObservableCollection<Roles> Items { get; } = new();
         public ICollectionView View { get; }
 
-        private string _searchText = "";
-        public string SearchText
-        {
-            get => _searchText;
-            set { SetProperty(ref _searchText, value); View.Refresh(); }
-        }
+        [ObservableProperty] private string searchText = "";
 
         public RolesViewModel(ApiClient api)
         {
@@ -27,6 +22,8 @@ namespace WPF.ViewModels
             View = CollectionViewSource.GetDefaultView(Items);
             View.Filter = FilterItem;
         }
+
+        partial void OnSearchTextChanged(string value) => View.Refresh();
 
         private bool FilterItem(object obj)
         {
