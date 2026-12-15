@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
 using Share.Models;
+using System.Linq;
 
 namespace RestAPI.Services
 {
@@ -153,6 +154,36 @@ namespace RestAPI.Services
             await _context.SaveChangesAsync();
 
             return true;
+        }
+
+
+        /// <summary>
+        /// Получает краткую информацию о занятии по идентификатору.
+        /// <sumvary>
+        public async Task<object?> GetInfoByIdAsync(int id)
+        {
+            return await _context.Schedule
+                .AsNoTracking()
+                .Where(s => s.Id == id)
+                .Select(s => new
+                {
+                    ScheduleId = s.Id,
+
+                    DisciplineName = s.ScheduleTeachers
+                        .Select(st => st.TeacherSubjects.Disciplines.Name)
+                        .FirstOrDefault(),
+                    
+                    Date = s.Date,
+
+                    StartTiem = s.ScheduleRooms
+                        .Select(sr => (TimeSpan?)sr.Room.Sectors.StartTime)
+                        .FirstOrDefault(),
+                    
+                    EndTime = s.ScheduleRooms
+                        .Select(sr => (TimeSpan?)sr.Room.Sectors.EndTime)
+                        .FirstOrDefault(),
+                })
+                .FirstOrDefaultAsync();
         }
     }
 }

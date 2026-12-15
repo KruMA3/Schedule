@@ -166,5 +166,31 @@ namespace RestAPI.Controllers
                 return StatusCode(500, "Внутренняя ошибка сервера");
             }
         }
+
+        /// <summary>
+        /// Получает краткую информацию о занятии по идентификатору.
+        /// </summary>
+        /// <param name="id">Идентификатор занятия.</param>
+        /// <response code="200">Информация о занятии успешно получена.</response>
+        /// <response code="404">Занятие не найдено.</response>
+        /// <response code="500">Внутренняя ошибка сервера.</response>
+        [HttpGet("{id:int}/info")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetInfoById(int id)
+        {
+            try
+            {
+                var item = await _service.GetInfoByIdAsync(id);
+
+                return Ok(item);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ошибка при получении информации о занятии с ID {Id}", id);
+                return StatusCode(500, "Внутренняя ошибка сервера");
+            }
+        }
     }
 }
