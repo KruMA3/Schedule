@@ -40,9 +40,9 @@ namespace WPF.ViewModels
             if (value == null) return;
             NumberPair = value.NumberPair;
             AcademicTerm = value.AcademicTerm;
-            PairType = value.PairType;
+            PairType = PairType;
             DayOfWeek = value.DayOfWeek;
-            TypeWeek = value.TypeWeek;
+            TypeWeek = TypeWeek;
             Date = value.Date;
             IsEditMode = true;
             FormTitle = $"Редактирование замены #{value.Id}";
@@ -55,8 +55,8 @@ namespace WPF.ViewModels
             var q = SearchText.Trim().ToLower();
             return s.Id.ToString().Contains(q)
                 || s.NumberPair.ToString().Contains(q)
-                || (s.PairType ?? "").ToLower().Contains(q)
-                || (s.TypeWeek ?? "").ToLower().Contains(q)
+                || s.PairType.ToString().Contains(q)
+                || s.TypeWeek.ToString().Contains(q)
                 || s.Date.ToString("dd.MM.yyyy").Contains(q);
         }
 
@@ -75,9 +75,9 @@ namespace WPF.ViewModels
             {
                 Selected.NumberPair = NumberPair;
                 Selected.AcademicTerm = AcademicTerm;
-                Selected.PairType = PairType;
+                PairType = PairType;
                 Selected.DayOfWeek = DayOfWeek;
-                Selected.TypeWeek = TypeWeek;
+                TypeWeek = TypeWeek;
                 Selected.Date = Date;
                 await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
             }
@@ -87,9 +87,9 @@ namespace WPF.ViewModels
                 {
                     NumberPair = NumberPair,
                     AcademicTerm = AcademicTerm,
-                    PairType = PairType,
+                    PairType = Selected.PairType,
                     DayOfWeek = DayOfWeek,
-                    TypeWeek = TypeWeek,
+                    TypeWeek = Selected.TypeWeek,
                     Date = Date
                 });
                 if (created != null) Items.Add(created);
@@ -124,7 +124,9 @@ namespace WPF.ViewModels
             var rows = View.Cast<Substitution>().Select(s => new[]
             {
                 s.Id.ToString(), s.NumberPair.ToString(), s.AcademicTerm.ToString(),
-                s.PairType, s.DayOfWeek.ToString(), s.TypeWeek,
+                s.PairType.ToString(),
+                s.DayOfWeek.ToString(), 
+                s.TypeWeek.ToString(),
                 s.Date.ToString("dd.MM.yyyy")
             }).ToList();
             PdfExporter.Export("Замены", headers, rows);
