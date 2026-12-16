@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
@@ -31,6 +32,7 @@ namespace Share.Models
         /// <summary>
         /// Замена, к которой относится аудитория.
         /// </summary>
+        [JsonIgnore]
         [ValidateNever]
         public Substitution Substitution { get; set; }
     }
