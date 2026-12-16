@@ -42,7 +42,7 @@ namespace WPF.ViewModels
             MiddleName = value.MiddleName;
             LastName = value.LastName;
             Email = value.Email;
-            RoleId = RoleId;
+            RoleId = value.RoleId;
             Password = "";
             IsEditMode = true;
             FormTitle = $"Редактирование преподавателя #{value.Id}";
@@ -56,7 +56,8 @@ namespace WPF.ViewModels
             return (t.LastName ?? "").ToLower().Contains(q)
                 || (t.FirstName ?? "").ToLower().Contains(q)
                 || (t.MiddleName ?? "").ToLower().Contains(q)
-                || (t.Email ?? "").ToLower().Contains(q);
+                || (t.Email ?? "").ToLower().Contains(q)
+                || t.RoleId.ToString().Contains(q);
         }
 
         public async Task LoadAsync()
@@ -66,7 +67,6 @@ namespace WPF.ViewModels
             if (list != null) foreach (var t in list) Items.Add(t);
             View.Refresh();
         }
-
 
         [RelayCommand]
         private async Task SaveAsync()

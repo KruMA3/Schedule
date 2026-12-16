@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Share.Enum;
 using Share.Models;
 using WPF.Services;
 
@@ -18,9 +19,9 @@ namespace WPF.ViewModels
         [ObservableProperty] private Substitution? selected;
         [ObservableProperty] private int numberPair = 1;
         [ObservableProperty] private int academicTerm = 1;
-        [ObservableProperty] private string pairType = "WholeGroup";
+        [ObservableProperty] private PairType pairType = PairType.WholeGroup;
         [ObservableProperty] private int dayOfWeek = 1;
-        [ObservableProperty] private string typeWeek = "EveryWeek";
+        [ObservableProperty] private TypeWeek typeWeek = TypeWeek.EveryWeek;
         [ObservableProperty] private DateTime date = DateTime.Today;
         [ObservableProperty] private string searchText = "";
         [ObservableProperty] private bool isEditMode;
@@ -40,9 +41,9 @@ namespace WPF.ViewModels
             if (value == null) return;
             NumberPair = value.NumberPair;
             AcademicTerm = value.AcademicTerm;
-            PairType = PairType;
+            PairType = value.PairType;
             DayOfWeek = value.DayOfWeek;
-            TypeWeek = TypeWeek;
+            TypeWeek = value.TypeWeek;
             Date = value.Date;
             IsEditMode = true;
             FormTitle = $"Редактирование замены #{value.Id}";
@@ -55,8 +56,8 @@ namespace WPF.ViewModels
             var q = SearchText.Trim().ToLower();
             return s.Id.ToString().Contains(q)
                 || s.NumberPair.ToString().Contains(q)
-                || s.PairType.ToString().Contains(q)
-                || s.TypeWeek.ToString().Contains(q)
+                || s.PairType.ToString().ToLower().Contains(q)
+                || s.TypeWeek.ToString().ToLower().Contains(q)
                 || s.Date.ToString("dd.MM.yyyy").Contains(q);
         }
 
@@ -75,9 +76,9 @@ namespace WPF.ViewModels
             {
                 Selected.NumberPair = NumberPair;
                 Selected.AcademicTerm = AcademicTerm;
-                PairType = PairType;
+                Selected.PairType = PairType;
                 Selected.DayOfWeek = DayOfWeek;
-                TypeWeek = TypeWeek;
+                Selected.TypeWeek = TypeWeek;
                 Selected.Date = Date;
                 await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
             }
@@ -87,9 +88,9 @@ namespace WPF.ViewModels
                 {
                     NumberPair = NumberPair,
                     AcademicTerm = AcademicTerm,
-                    PairType = Selected.PairType,
+                    PairType = PairType,
                     DayOfWeek = DayOfWeek,
-                    TypeWeek = Selected.TypeWeek,
+                    TypeWeek = TypeWeek,
                     Date = Date
                 });
                 if (created != null) Items.Add(created);
@@ -103,7 +104,7 @@ namespace WPF.ViewModels
         private void ResetForm()
         {
             NumberPair = 1; AcademicTerm = 1;
-            PairType = "WholeGroup"; DayOfWeek = 1; TypeWeek = "EveryWeek";
+            PairType = PairType.WholeGroup; DayOfWeek = 1; TypeWeek = TypeWeek.EveryWeek;
             Date = DateTime.Today;
             IsEditMode = false; FormTitle = "Новая замена";
         }
@@ -115,21 +116,6 @@ namespace WPF.ViewModels
             await _api.DeleteSubstitutionAsync(Selected.Id);
             Items.Remove(Selected);
             Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Пара", "Семестр", "Тип пары", "День", "Неделя", "Дата" };
-            var rows = View.Cast<Substitution>().Select(s => new[]
-            {
-                s.Id.ToString(), s.NumberPair.ToString(), s.AcademicTerm.ToString(),
-                s.PairType.ToString(),
-                s.DayOfWeek.ToString(), 
-                s.TypeWeek.ToString(),
-                s.Date.ToString("dd.MM.yyyy")
-            }).ToList();
-            PdfExporter.Export("Замены", headers, rows);
         }
     }
 }

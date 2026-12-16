@@ -143,5 +143,8 @@ namespace WPF.Services
 
         public Task DeleteTeacherSubjectAsync(int id)
             => _http.DeleteAsync($"api/TeacherSubjects/{id}");
+
+        public Task<List<TypeRooms>?> GetTypeRoomsAsync()
+            => _http.GetFromJsonAsync<List<TypeRooms>>("api/TypeRooms");
     }
 }

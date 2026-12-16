@@ -1,4 +1,5 @@
 ﻿using System.Windows.Controls;
+using Share.Enum;
 using WPF.Services;
 using WPF.ViewModels;
 
@@ -13,6 +14,10 @@ namespace WPF.Pages
             InitializeComponent();
             _vm = new SubstitutionViewModel(api);
             DataContext = _vm;
+
+            PairTypeCombo.ItemsSource = Enum.GetValues(typeof(PairType));
+            TypeWeekCombo.ItemsSource = Enum.GetValues(typeof(TypeWeek));
+
             Loaded += async (_, _) => await _vm.LoadAsync();
         }
     }
