@@ -33,7 +33,6 @@
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,6,0"/>
                 <TextBox Width="260" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                <Button Content="Экспорт в PDF" Style="{StaticResource BtnBlue}" Command="{Binding ExportPdfCommand}"/>
             </WrapPanel>
         </Border>
 
