@@ -46,7 +46,7 @@
                   GridLinesVisibility="Horizontal" RowHeight="24">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Id" Binding="{Binding Id}" Width="60"/>
-                <DataGridTextColumn Header="Дисциплина" Binding="{Binding DisciplenesId}" Width="100"/>
+                <DataGridTextColumn Header="Дисциплина" Binding="{Binding DisciplinesId}" Width="100"/>
                 <DataGridTextColumn Header="Преподаватель" Binding="{Binding TeacherId}" Width="120"/>
                 <DataGridTextColumn Header="Группа" Binding="{Binding GroupId}" Width="90"/>
                 <DataGridTextColumn Header="Практика" Binding="{Binding PracticeTime}" Width="90"/>

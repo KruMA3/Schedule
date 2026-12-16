@@ -38,7 +38,7 @@ namespace WPF.ViewModels
         partial void OnSelectedChanged(TeacherSubjects? value)
         {
             if (value == null) return;
-            DisciplinesId = value.DisciplenesId;
+            DisciplinesId = value.DisciplinesId;
             TeacherId = value.TeacherId;
             GroupId = value.GroupId;
             PracticeTime = value.PracticeTime;
@@ -53,7 +53,7 @@ namespace WPF.ViewModels
             if (string.IsNullOrWhiteSpace(SearchText)) return true;
             if (obj is not TeacherSubjects ts) return false;
             var q = SearchText.Trim().ToLower();
-            return ts.DisciplenesId.ToString().Contains(q)
+            return ts.DisciplinesId.ToString().Contains(q)
                 || ts.TeacherId.ToString().Contains(q)
                 || ts.GroupId.ToString().Contains(q);
         }
@@ -71,7 +71,7 @@ namespace WPF.ViewModels
         {
             if (IsEditMode && Selected != null)
             {
-                Selected.DisciplenesId = DisciplinesId;
+                Selected.DisciplinesId = DisciplinesId;
                 Selected.TeacherId = TeacherId;
                 Selected.GroupId = GroupId;
                 Selected.PracticeTime = PracticeTime;
@@ -83,7 +83,7 @@ namespace WPF.ViewModels
             {
                 var created = await _api.CreateTeacherSubjectAsync(new TeacherSubjects
                 {
-                    DisciplenesId = DisciplinesId,
+                    DisciplinesId = DisciplinesId,
                     TeacherId = TeacherId,
                     GroupId = GroupId,
                     PracticeTime = PracticeTime,
@@ -121,7 +121,7 @@ namespace WPF.ViewModels
                                   "Практика", "Лекции", "Курс" };
             var rows = View.Cast<TeacherSubjects>().Select(ts => new[]
             {
-                ts.Id.ToString(), ts.DisciplenesId.ToString(), ts.TeacherId.ToString(),
+                ts.Id.ToString(), ts.DisciplinesId.ToString(), ts.TeacherId.ToString(),
                 ts.GroupId.ToString(), ts.PracticeTime.ToString(),
                 ts.LectureTime.ToString(), ts.CourseTime.ToString()
             }).ToList();

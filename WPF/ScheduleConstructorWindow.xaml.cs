@@ -130,13 +130,13 @@ namespace WPF
                 .Select(ts =>
                 {
                     var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
-                    var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplenesId);
+                    var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplinesId);
 
                     var teacherName = teacher != null
                         ? $"{teacher.LastName} {teacher.FirstName[0]}.{teacher.MiddleName[0]}."
                         : $"преп. #{ts.TeacherId}";
                     var disciplineName = discipline?.Name
-                        ?? (ts.DisciplenesId == 0 ? "дисциплина не задана" : $"дисц. #{ts.DisciplenesId}");
+                        ?? (ts.DisciplinesId == 0 ? "дисциплина не задана" : $"дисц. #{ts.DisciplinesId}");
 
                     return new TsDisplay
                     {
@@ -144,7 +144,7 @@ namespace WPF
                         TeacherId = ts.TeacherId,
                         TeacherName = teacherName,
                         DisciplineName = disciplineName,
-                        IsEmpty = ts.DisciplenesId == 0,
+                        IsEmpty = ts.DisciplinesId == 0,
                         Text = $"{teacherName} — {disciplineName}"
                     };
                 })
