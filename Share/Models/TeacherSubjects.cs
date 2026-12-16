@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
@@ -63,12 +64,14 @@ namespace Share.Models
         /// <summary>
         /// Связи с занятиями расписания.
         /// </summary>
+        [JsonIgnore]
         public ICollection<ScheduleTeachers> ScheduleTeachers { get; set; }
             = new List<ScheduleTeachers>();
 
         /// <summary>
         /// Связи с заменами занятий.
         /// </summary>
+        [JsonIgnore]
         public ICollection<SubstitutionTeachers> SubstitutionTeachers { get; set; }
             = new List<SubstitutionTeachers>();
     }
