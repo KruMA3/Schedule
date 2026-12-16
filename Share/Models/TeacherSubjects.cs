@@ -66,6 +66,7 @@ namespace Share.Models
         /// <summary>
         /// Связи с занятиями расписания.
         /// </summary>
+        [JsonIgnore]
         public ICollection<ScheduleTeachers> ScheduleTeachers { get; set; }
             = new List<ScheduleTeachers>();
 
