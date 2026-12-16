@@ -1,5 +1,7 @@
-﻿using System.Windows;
+﻿using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Share.Models;
 using WPF.Services;
 
@@ -15,10 +17,9 @@ namespace WPF
         private List<TeacherSubjects> _teacherSubjects = new();
         private List<Rooms> _rooms = new();
         private List<Teacher> _teachers = new();
+        private List<Disciplines> _disciplines = new();
 
-        private readonly Dictionary<(string group, int day, int sector), CheckBox> _checkBoxes = new();
-        private readonly Dictionary<(string group, int day, int sector), ComboBox> _teacherSubjectCombos = new();
-        private readonly Dictionary<(string group, int day, int sector), ComboBox> _roomCombos = new();
+        private readonly ObservableCollection<ScheduleRow> _rows = new();
 
         private const int HoursPerPair = 2;
         private const int MaxHoursPerWeek = 40;
@@ -27,132 +28,331 @@ namespace WPF
         private static readonly string[] Days =
             { "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота" };
 
+        private DateTime _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
+
+        public class ScheduleRow
+        {
+            public int DayOfWeek { get; set; }
+            public string DayName { get; set; } = "";
+            public int PairNumber { get; set; }
+            public int GroupId { get; set; }
+            public string GroupName { get; set; } = "";
+            public int TeacherSubjectId { get; set; }
+            public int TeacherId { get; set; }
+            public string TeacherName { get; set; } = "";
+            public string DisciplineName { get; set; } = "";
+            public int RoomId { get; set; }
+            public string RoomNumber { get; set; } = "";
+            public int RoomCountPlace { get; set; }
+            public int GroupCount { get; set; }
+        }
+
+        public class TsDisplay
+        {
+            public int Id { get; set; }
+            public string Text { get; set; } = "";
+            public int TeacherId { get; set; }
+            public string TeacherName { get; set; } = "";
+            public string DisciplineName { get; set; } = "";
+            public bool IsEmpty { get; set; }
+        }
+
+        public class RoomDisplay
+        {
+            public int Id { get; set; }
+            public string Text { get; set; } = "";
+            public string Number { get; set; } = "";
+            public int CountPlace { get; set; }
+        }
+
         public ScheduleConstructorWindow(ApiClient api)
         {
             InitializeComponent();
             _api = api;
+            WeekStartPicker.SelectedDate = _weekStart;
+            RowsGrid.ItemsSource = _rows;
             Loaded += async (_, _) => await LoadAsync();
+        }
+
+        private void WeekStartPicker_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (WeekStartPicker.SelectedDate is DateTime d)
+            {
+                int diff = ((int)d.DayOfWeek == 0) ? -6 : (1 - (int)d.DayOfWeek);
+                _weekStart = d.AddDays(diff);
+            }
         }
 
         private async Task LoadAsync()
         {
             _sectors = (await _api.GetSectorsAsync() ?? new()).OrderBy(s => s.StartTime).ToList();
-            _groups = (await _api.GetGroupsAsync() ?? new()).OrderBy(g => g.Name).ToList();
+            _groups = (await _api.GetGroupsAsync() ?? new())
+                .OrderBy(g => g.Year)
+                .ThenBy(g => g.Name)
+                .ThenBy(g => g.GroupNumber)
+                .ToList();
             _existing = await _api.GetScheduleAsync() ?? new();
             _teacherSubjects = await _api.GetTeacherSubjectsAsync() ?? new();
             _rooms = await _api.GetRoomsAsync() ?? new();
             _teachers = await _api.GetTeachersAsync() ?? new();
+            _disciplines = await _api.GetDisciplinesAsync() ?? new();
 
-            BuildGrid();
+            FillCombos();
+            RebuildGrid();
         }
 
-        private void BuildGrid()
+        private void FillCombos()
+        {
+            GroupCombo.ItemsSource = _groups;
+            SectorCombo.ItemsSource = _sectors;
+            RoomCombo.ItemsSource = _rooms
+                .Select(r => new RoomDisplay
+                {
+                    Id = r.Id,
+                    Number = r.Number,
+                    CountPlace = r.CountPlace,
+                    Text = $"ауд. {r.Number} ({r.CountPlace} мест)"
+                })
+                .ToList();
+
+            if (_groups.Count > 0) GroupCombo.SelectedIndex = 0;
+            if (_sectors.Count > 0) SectorCombo.SelectedIndex = 0;
+            if (RoomCombo.Items.Count > 0) RoomCombo.SelectedIndex = 0;
+            DayCombo.SelectedIndex = 0;
+        }
+
+        private void GroupCombo_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (GroupCombo.SelectedValue is not int groupId) return;
+
+            var tsList = _teacherSubjects
+                .Where(ts => ts.GroupId == groupId)
+                .Select(ts =>
+                {
+                    var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
+                    var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplenesId);
+
+                    var teacherName = teacher != null
+                        ? $"{teacher.LastName} {teacher.FirstName[0]}.{teacher.MiddleName[0]}."
+                        : $"преп. #{ts.TeacherId}";
+                    var disciplineName = discipline?.Name
+                        ?? (ts.DisciplenesId == 0 ? "дисциплина не задана" : $"дисц. #{ts.DisciplenesId}");
+
+                    return new TsDisplay
+                    {
+                        Id = ts.Id,
+                        TeacherId = ts.TeacherId,
+                        TeacherName = teacherName,
+                        DisciplineName = disciplineName,
+                        IsEmpty = ts.DisciplenesId == 0,
+                        Text = $"{teacherName} — {disciplineName}"
+                    };
+                })
+                .ToList();
+
+            TeacherSubjectCombo.ItemsSource = tsList;
+            if (tsList.Count > 0) TeacherSubjectCombo.SelectedIndex = 0;
+        }
+
+        private void AddRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (GroupCombo.SelectedItem is not Group g) return;
+            if (DayCombo.SelectedIndex < 0) return;
+            if (SectorCombo.SelectedItem is not Sectors sec) return;
+            if (TeacherSubjectCombo.SelectedItem is not TsDisplay ts) return;
+            if (RoomCombo.SelectedItem is not RoomDisplay room) return;
+
+            int dayOfWeek = DayCombo.SelectedIndex + 1;
+            int pairNumber = NumberOfPair(sec);
+
+            if (ts.IsEmpty)
+            {
+                MessageBox.Show(
+                    $"У связки «{g.Name}» преподаватель {ts.TeacherName} не задана дисциплина. " +
+                    $"Выберите другую связку или заполните дисциплину на странице «Учителя и дисциплины».",
+                    "Дисциплина не задана",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (_rows.Any(r => r.GroupId == g.Id && r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber))
+            {
+                MessageBox.Show(
+                    $"У группы «{g.Name}» в {Days[dayOfWeek - 1]}, {pairNumber} пара уже есть занятие.",
+                    "Конфликт",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            int groupPairs = _rows.Count(r => r.GroupId == g.Id) + 1;
+            if (groupPairs * HoursPerPair > MaxHoursPerWeek)
+            {
+                MessageBox.Show(
+                    $"Группа «{g.Name}»: превышен лимит {MaxHoursPerWeek} часов в неделю " +
+                    $"({MaxPairsPerWeek} пар). Сейчас {groupPairs - 1} пар.",
+                    "Ограничение нагрузки",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var teacherConflict = _rows.FirstOrDefault(r =>
+                r.DayOfWeek == dayOfWeek &&
+                r.PairNumber == pairNumber &&
+                r.TeacherId == ts.TeacherId);
+            if (teacherConflict != null)
+            {
+                if (teacherConflict.RoomId != room.Id)
+                {
+                    MessageBox.Show(
+                        $"Преподаватель {ts.TeacherName} в {Days[dayOfWeek - 1]}, {pairNumber} пара " +
+                        $"уже ведёт у группы «{teacherConflict.GroupName}» в аудитории {teacherConflict.RoomNumber}. " +
+                        $"Нельзя назначить его в другую аудиторию ({room.Text}).",
+                        "Конфликт преподавателя",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                int totalStudents = _rows
+                    .Where(r => r.DayOfWeek == dayOfWeek &&
+                                r.PairNumber == pairNumber &&
+                                r.TeacherId == ts.TeacherId &&
+                                r.RoomId == room.Id)
+                    .Sum(r => r.GroupCount) + g.Count;
+
+                if (totalStudents > room.CountPlace)
+                {
+                    MessageBox.Show(
+                        $"В аудитории {room.Number} мест {room.CountPlace}, " +
+                        $"а студентов (с учётом группы «{g.Name}») — {totalStudents}.",
+                        "Не хватает мест",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+
+            var roomConflict = _rows.FirstOrDefault(r =>
+                r.DayOfWeek == dayOfWeek &&
+                r.PairNumber == pairNumber &&
+                r.RoomId == room.Id &&
+                r.TeacherId != ts.TeacherId);
+            if (roomConflict != null)
+            {
+                MessageBox.Show(
+                    $"Аудитория {room.Number} в {Days[dayOfWeek - 1]}, {pairNumber} пара " +
+                    $"уже занята преподавателем {roomConflict.TeacherName} (группа «{roomConflict.GroupName}»). " +
+                    $"В одной аудитории может быть только один преподаватель.",
+                    "Конфликт аудитории",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var row = new ScheduleRow
+            {
+                DayOfWeek = dayOfWeek,
+                DayName = Days[dayOfWeek - 1],
+                PairNumber = pairNumber,
+                GroupId = g.Id,
+                GroupName = g.Name,
+                TeacherSubjectId = ts.Id,
+                TeacherId = ts.TeacherId,
+                TeacherName = ts.TeacherName,
+                DisciplineName = ts.DisciplineName,
+                RoomId = room.Id,
+                RoomNumber = room.Number,
+                RoomCountPlace = room.CountPlace,
+                GroupCount = g.Count
+            };
+
+            _rows.Add(row);
+            RebuildGrid();
+        }
+
+        private void RemoveRow_Click(object sender, RoutedEventArgs e)
+        {
+            if (RowsGrid.SelectedItem is not ScheduleRow row) return;
+            _rows.Remove(row);
+            RebuildGrid();
+        }
+
+        private void RebuildGrid()
         {
             GridRoot.Children.Clear();
             GridRoot.RowDefinitions.Clear();
             GridRoot.ColumnDefinitions.Clear();
-            _checkBoxes.Clear();
-            _teacherSubjectCombos.Clear();
-            _roomCombos.Clear();
 
-            GridRoot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+            GridRoot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
             foreach (var _ in Days)
-                GridRoot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(230) });
+                GridRoot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            GridRoot.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
-
-            AddText(GridRoot, "Пара", 0, 0, true);
+            GridRoot.RowDefinitions.Add(new RowDefinition { Height = new GridLength(34) });
+            AddHeader(GridRoot, "Пара", 0, 0);
             for (int d = 0; d < Days.Length; d++)
-                AddText(GridRoot, Days[d], 0, d + 1, true);
+                AddHeader(GridRoot, Days[d], 0, d + 1);
 
             int row = 1;
             foreach (var sec in _sectors)
             {
                 GridRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                int pairNumber = NumberOfPair(sec);
 
-                var header = new Border
+                var pairBorder = new Border
                 {
-                    BorderBrush = System.Windows.Media.Brushes.LightGray,
+                    BorderBrush = Brushes.LightGray,
                     BorderThickness = new Thickness(1),
-                    Padding = new Thickness(4),
-                    Background = System.Windows.Media.Brushes.White
+                    Padding = new Thickness(6),
+                    Background = Brushes.White
                 };
-                header.Child = new StackPanel
+                pairBorder.Child = new StackPanel
                 {
                     Children =
                     {
-                        new TextBlock { Text = sec.Name, FontWeight = FontWeights.Bold, FontSize = 11 },
-                        new TextBlock { Text = $"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}", FontSize = 10 }
+                        new TextBlock { Text = sec.Name, FontWeight = FontWeights.SemiBold, FontSize = 12 },
+                        new TextBlock { Text = $"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}",
+                                        FontSize = 10, Foreground = Brushes.DimGray }
                     }
                 };
-                Grid.SetRow(header, row);
-                Grid.SetColumn(header, 0);
-                GridRoot.Children.Add(header);
+                Grid.SetRow(pairBorder, row);
+                Grid.SetColumn(pairBorder, 0);
+                GridRoot.Children.Add(pairBorder);
 
                 for (int d = 0; d < Days.Length; d++)
                 {
                     int dayOfWeek = d + 1;
-                    int pairNumber = NumberOfPair(sec);
+                    var rowsInCell = _rows
+                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber)
+                        .OrderBy(r => r.GroupName)
+                        .ToList();
 
                     var cell = new Border
                     {
-                        BorderBrush = System.Windows.Media.Brushes.LightGray,
+                        BorderBrush = Brushes.LightGray,
                         BorderThickness = new Thickness(1),
                         Padding = new Thickness(4),
-                        Background = System.Windows.Media.Brushes.White
+                        Background = Brushes.White
                     };
                     var sp = new StackPanel();
-
-                    foreach (var g in _groups)
+                    if (rowsInCell.Count == 0)
                     {
-                        var line = new StackPanel
+                        sp.Children.Add(new TextBlock
                         {
-                            Orientation = Orientation.Horizontal,
-                            Margin = new Thickness(0, 1, 0, 1)
-                        };
-
-                        var cb = new CheckBox
-                        {
-                            Content = g.Name,
-                            FontSize = 10,
-                            Width = 80,
-                            Tag = g.Name,
-                            IsChecked = _existing.Any(s =>
-                                s.DayOfWeek == dayOfWeek &&
-                                s.NumberPair == pairNumber)
-                        };
-                        cb.Checked += GroupCheckBox_Checked;
-                        line.Children.Add(cb);
-
-                        var tsList = _teacherSubjects.Where(ts => ts.GroupId == g.Id).ToList();
-                        var tsCombo = new ComboBox
-                        {
-                            Width = 80,
-                            FontSize = 9,
-                            ItemsSource = tsList,
-                            DisplayMemberPath = "Id",
-                            SelectedValuePath = "Id",
-                            SelectedIndex = tsList.Count > 0 ? 0 : -1
-                        };
-                        var roomCombo = new ComboBox
-                        {
-                            Width = 50,
-                            FontSize = 9,
-                            ItemsSource = _rooms,
-                            DisplayMemberPath = "Number",
-                            SelectedValuePath = "Id",
-                            SelectedIndex = _rooms.Count > 0 ? 0 : -1
-                        };
-
-                        line.Children.Add(tsCombo);
-                        line.Children.Add(roomCombo);
-                        sp.Children.Add(line);
-
-                        _checkBoxes[(g.Name, dayOfWeek, sec.Id)] = cb;
-                        _teacherSubjectCombos[(g.Name, dayOfWeek, sec.Id)] = tsCombo;
-                        _roomCombos[(g.Name, dayOfWeek, sec.Id)] = roomCombo;
+                            Text = "—",
+                            Foreground = Brushes.LightGray,
+                            HorizontalAlignment = HorizontalAlignment.Center
+                        });
                     }
-
+                    else
+                    {
+                        foreach (var r in rowsInCell)
+                        {
+                            sp.Children.Add(new TextBlock
+                            {
+                                Text = $"{r.GroupName} | {r.TeacherName} | ауд. {r.RoomNumber}",
+                                FontSize = 11,
+                                TextWrapping = TextWrapping.Wrap,
+                                Margin = new Thickness(0, 1, 0, 1)
+                            });
+                        }
+                    }
                     cell.Child = sp;
                     Grid.SetRow(cell, row);
                     Grid.SetColumn(cell, d + 1);
@@ -163,279 +363,67 @@ namespace WPF
             }
         }
 
-        private static int NumberOfPair(Sectors sec)
+        private void AddHeader(Grid grid, string text, int row, int col)
         {
-            var digits = new string(sec.Name.Where(char.IsDigit).ToArray());
-            return int.TryParse(digits, out var n) ? n : 1;
-        }
-
-        private void AddText(Grid grid, string text, int row, int col, bool bold)
-        {
-            var tb = new TextBlock
-            {
-                Text = text,
-                FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                FontSize = 12
-            };
             var border = new Border
             {
-                BorderBrush = System.Windows.Media.Brushes.Gray,
+                BorderBrush = Brushes.Gray,
                 BorderThickness = new Thickness(1),
-                Background = System.Windows.Media.Brushes.LightGray,
-                Padding = new Thickness(4),
-                Child = tb
+                Background = Brushes.LightGray,
+                Padding = new Thickness(6)
+            };
+            border.Child = new TextBlock
+            {
+                Text = text,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 12
             };
             Grid.SetRow(border, row);
             Grid.SetColumn(border, col);
             grid.Children.Add(border);
         }
 
-        private int TeacherOf(int teacherSubjectsId)
+        private static int NumberOfPair(Sectors sec)
         {
-            var ts = _teacherSubjects.FirstOrDefault(x => x.Id == teacherSubjectsId);
-            return ts?.TeacherId ?? 0;
+            var digits = new string(sec.Name.Where(char.IsDigit).ToArray());
+            return int.TryParse(digits, out var n) ? n : 1;
         }
 
-        private int CountPairsForGroup(string groupName)
-        {
-            int count = 0;
-            foreach (var sec in _sectors)
-                for (int d = 0; d < Days.Length; d++)
-                {
-                    int dayOfWeek = d + 1;
-                    if (_checkBoxes.TryGetValue((groupName, dayOfWeek, sec.Id), out var cb)
-                        && cb.IsChecked == true)
-                        count++;
-                }
-            return count;
-        }
-
-        private void GroupCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            if (sender is not CheckBox cb || cb.Tag is not string groupName) return;
-
-            int pairs = CountPairsForGroup(groupName);
-            int hours = pairs * HoursPerPair;
-
-            if (hours > MaxHoursPerWeek)
-            {
-                cb.IsChecked = false;
-                MessageBox.Show(
-                    $"Группа «{groupName}»: превышен лимит {MaxHoursPerWeek} часов в неделю " +
-                    $"({MaxPairsPerWeek} пар). Сейчас отмечено {pairs - 1} пар = {(pairs - 1) * HoursPerPair} ч.",
-                    "Ограничение нагрузки",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-
-        private List<string> ValidateGroupConflicts()
-        {
-            var violations = new List<string>();
-
-            foreach (var g in _groups)
-            {
-                var marked = new List<(int day, int pair)>();
-                foreach (var sec in _sectors)
-                {
-                    int pairNumber = NumberOfPair(sec);
-                    for (int d = 0; d < Days.Length; d++)
-                    {
-                        int dayOfWeek = d + 1;
-                        if (_checkBoxes.TryGetValue((g.Name, dayOfWeek, sec.Id), out var cb)
-                            && cb.IsChecked == true)
-                            marked.Add((dayOfWeek, pairNumber));
-                    }
-                }
-
-                var conflicts = marked.GroupBy(m => (m.day, m.pair)).Where(grp => grp.Count() > 1);
-                foreach (var c in conflicts)
-                    violations.Add(
-                        $"Группа «{g.Name}»: {Days[c.Key.day - 1]}, {c.Key.pair} пара — " +
-                        $"отмечено {c.Count()} пар (должна быть одна).");
-            }
-
-            return violations;
-        }
-
-        private List<string> ValidateTeacherLoad()
-        {
-            var violations = new List<string>();
-
-            var entries = new List<(int day, int pair, int tsId, int roomId, int groupId)>();
-            foreach (var g in _groups)
-                foreach (var sec in _sectors)
-                {
-                    int pairNumber = NumberOfPair(sec);
-                    for (int d = 0; d < Days.Length; d++)
-                    {
-                        int dayOfWeek = d + 1;
-                        if (!_checkBoxes.TryGetValue((g.Name, dayOfWeek, sec.Id), out var cb)
-                            || cb.IsChecked != true) continue;
-
-                        var tsCombo = _teacherSubjectCombos[(g.Name, dayOfWeek, sec.Id)];
-                        var roomCombo = _roomCombos[(g.Name, dayOfWeek, sec.Id)];
-
-                        if (tsCombo.SelectedValue is not int tsId)
-                        {
-                            violations.Add($"Группа «{g.Name}»: не выбран преподаватель/дисциплина " +
-                                           $"на {Days[d]}, {pairNumber} пара.");
-                            continue;
-                        }
-                        if (roomCombo.SelectedValue is not int roomId)
-                        {
-                            violations.Add($"Группа «{g.Name}»: не выбрана аудитория " +
-                                           $"на {Days[d]}, {pairNumber} пара.");
-                            continue;
-                        }
-
-                        entries.Add((dayOfWeek, pairNumber, tsId, roomId, g.Id));
-                    }
-                }
-
-            foreach (var grp in entries.GroupBy(e => (e.day, e.pair, TeacherOf(e.tsId))))
-            {
-                int teacherId = grp.Key.Item3;
-                if (teacherId <= 0) continue;
-
-                foreach (var e in grp)
-                {
-                    var ts = _teacherSubjects.FirstOrDefault(x => x.Id == e.tsId);
-                    if (ts == null || ts.TeacherId != teacherId)
-                    {
-                        violations.Add($"Группа (Id={e.groupId}): преподаватель {teacherId} " +
-                                       $"не ведёт эту группу в {Days[e.day - 1]}, {e.pair} пара.");
-                    }
-                }
-
-                var roomsInGroup = grp.Select(e => e.roomId).Distinct().ToList();
-                if (roomsInGroup.Count == 1)
-                {
-                    int roomId = roomsInGroup[0];
-                    var room = _rooms.FirstOrDefault(r => r.Id == roomId);
-                    if (room != null)
-                    {
-                        int totalStudents = grp
-                            .Select(e => _groups.FirstOrDefault(g => g.Id == e.groupId)?.Count ?? 0)
-                            .Sum();
-                        if (totalStudents > room.CountPlace)
-                        {
-                            violations.Add(
-                                $"Преподаватель {teacherId}, {Days[grp.Key.day - 1]}, {grp.Key.pair} пара: " +
-                                $"в аудитории {room.Number} мест {room.CountPlace}, " +
-                                $"а студентов {totalStudents}.");
-                        }
-                    }
-                }
-                else
-                {
-                    violations.Add(
-                        $"Преподаватель {teacherId}, {Days[grp.Key.day - 1]}, {grp.Key.pair} пара: " +
-                        $"назначен в несколько разных аудиторий ({string.Join(", ", roomsInGroup)}).");
-                }
-            }
-
-            return violations;
-        }
-
-        private List<string> ValidateRoomConflicts()
-        {
-            var violations = new List<string>();
-
-            var entries = new List<(int day, int pair, int roomId, int teacherId)>();
-            foreach (var g in _groups)
-                foreach (var sec in _sectors)
-                {
-                    int pairNumber = NumberOfPair(sec);
-                    for (int d = 0; d < Days.Length; d++)
-                    {
-                        int dayOfWeek = d + 1;
-                        if (!_checkBoxes.TryGetValue((g.Name, dayOfWeek, sec.Id), out var cb)
-                            || cb.IsChecked != true) continue;
-
-                        var tsCombo = _teacherSubjectCombos[(g.Name, dayOfWeek, sec.Id)];
-                        var roomCombo = _roomCombos[(g.Name, dayOfWeek, sec.Id)];
-                        if (tsCombo.SelectedValue is not int tsId) continue;
-                        if (roomCombo.SelectedValue is not int roomId) continue;
-
-                        entries.Add((dayOfWeek, pairNumber, roomId, TeacherOf(tsId)));
-                    }
-                }
-
-            foreach (var grp in entries.GroupBy(e => (e.day, e.pair, e.roomId)))
-            {
-                var teachers = grp.Select(e => e.teacherId).Distinct().ToList();
-                if (teachers.Count > 1)
-                {
-                    violations.Add(
-                        $"Аудитория {grp.Key.roomId}, {Days[grp.Key.day - 1]}, {grp.Key.pair} пара: " +
-                        $"назначены разные преподаватели ({string.Join(", ", teachers)}) — " +
-                        $"в одной аудитории может быть только один преподаватель.");
-                }
-            }
-
-            return violations;
-        }
-
-        private List<string> ValidateAll()
-        {
-            var all = new List<string>();
-            all.AddRange(ValidateGroupConflicts());
-            all.AddRange(ValidateTeacherLoad());
-            all.AddRange(ValidateRoomConflicts());
-            return all;
-        }
         private async void Load_Click(object sender, RoutedEventArgs e)
             => await LoadAsync();
 
         private void Clear_Click(object sender, RoutedEventArgs e)
         {
-            foreach (var cb in _checkBoxes.Values) cb.IsChecked = false;
+            _rows.Clear();
+            RebuildGrid();
         }
 
         private async void Save_Click(object sender, RoutedEventArgs e)
         {
-            var conflicts = ValidateAll();
-            if (conflicts.Count > 0)
+            if (_rows.Count == 0)
             {
-                MessageBox.Show(
-                    "Сохранение отменено — конфликты расписания:\n\n" +
-                    string.Join("\n", conflicts),
-                    "Конфликт расписания",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Нет добавленных пар для сохранения.", "Сохранение",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
             int created = 0;
-            foreach (var sec in _sectors)
+            foreach (var r in _rows)
             {
-                int pairNumber = NumberOfPair(sec);
-                for (int d = 0; d < Days.Length; d++)
+                var date = _weekStart.AddDays(r.DayOfWeek - 1);
+                var model = new Schedule
                 {
-                    int dayOfWeek = d + 1;
-                    foreach (var g in _groups)
-                    {
-                        if (!_checkBoxes.TryGetValue((g.Name, dayOfWeek, sec.Id), out var cb)
-                            || cb.IsChecked != true) continue;
-
-                        var tsCombo = _teacherSubjectCombos[(g.Name, dayOfWeek, sec.Id)];
-                        var roomCombo = _roomCombos[(g.Name, dayOfWeek, sec.Id)];
-                        if (tsCombo.SelectedValue is not int tsId) continue;
-                        if (roomCombo.SelectedValue is not int roomId) continue;
-                        var model = new Schedule
-                        {
-                            NumberPair = pairNumber,
-                            AcademicTerm = 1,
-                            PairType = Share.Enum.PairType.WholeGroup,
-                            DayOfWeek = dayOfWeek,
-                            TypeWeek = Share.Enum.TypeWeek.EveryWeek,
-                            Date = DateTime.Today
-                        };
-                        var createdItem = await _api.CreateScheduleAsync(model);
-                        if (createdItem != null) created++;
-                    }
-                }
+                    NumberPair = r.PairNumber,
+                    AcademicTerm = 1,
+                    PairType = Share.Enum.PairType.WholeGroup,
+                    DayOfWeek = r.DayOfWeek,
+                    TypeWeek = Share.Enum.TypeWeek.EveryWeek,
+                    Date = date
+                };
+                var createdItem = await _api.CreateScheduleAsync(model);
+                if (createdItem != null) created++;
             }
 
             MessageBox.Show($"Создано записей: {created}", "Сохранение",
@@ -445,36 +433,25 @@ namespace WPF
 
         private void ExportPdf_Click(object sender, RoutedEventArgs e)
         {
-            var conflicts = ValidateAll();
-            if (conflicts.Count > 0)
-            {
-                MessageBox.Show(
-                    "Экспорт отменён — конфликты расписания:\n\n" +
-                    string.Join("\n", conflicts),
-                    "Конфликт расписания",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
             var cells = new List<ScheduleCell>();
             foreach (var sec in _sectors)
             {
+                int pairNumber = NumberOfPair(sec);
                 for (int d = 0; d < Days.Length; d++)
                 {
                     int dayOfWeek = d + 1;
-                    var names = _groups
-                        .Where(g => _checkBoxes.TryGetValue((g.Name, dayOfWeek, sec.Id), out var cb)
-                                    && cb.IsChecked == true)
-                        .Select(g => g.Name)
+                    var rows = _rows
+                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber)
+                        .OrderBy(r => r.GroupName)
                         .ToList();
-
-                    if (names.Count == 0) continue;
+                    if (rows.Count == 0) continue;
 
                     cells.Add(new ScheduleCell
                     {
                         SectorId = sec.Id,
                         DayName = Days[d],
-                        GroupsText = string.Join(", ", names)
+                        GroupsText = string.Join(", ", rows.Select(r =>
+                            $"{r.GroupName} ({r.TeacherName}, ауд. {r.RoomNumber})"))
                     });
                 }
             }
