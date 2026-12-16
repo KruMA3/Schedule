@@ -63,40 +63,57 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetSubstitutionsAsync();
-            if (list != null) foreach (var s in list) Items.Add(s);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetSubstitutionsAsync();
+                if (list != null) foreach (var s in list) Items.Add(s);
+                View.Refresh();
+                Logger.Info($"Замены загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки замен", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.NumberPair = NumberPair;
-                Selected.AcademicTerm = AcademicTerm;
-                Selected.PairType = PairType;
-                Selected.DayOfWeek = DayOfWeek;
-                Selected.TypeWeek = TypeWeek;
-                Selected.Date = Date;
-                await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateSubstitutionAsync(new Substitution
+                if (IsEditMode && Selected != null)
                 {
-                    NumberPair = NumberPair,
-                    AcademicTerm = AcademicTerm,
-                    PairType = PairType,
-                    DayOfWeek = DayOfWeek,
-                    TypeWeek = TypeWeek,
-                    Date = Date
-                });
-                if (created != null) Items.Add(created);
+                    Selected.NumberPair = NumberPair;
+                    Selected.AcademicTerm = AcademicTerm;
+                    Selected.PairType = PairType;
+                    Selected.DayOfWeek = DayOfWeek;
+                    Selected.TypeWeek = TypeWeek;
+                    Selected.Date = Date;
+                    await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
+                    Logger.Info($"Замена обновлена: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateSubstitutionAsync(new Substitution
+                    {
+                        NumberPair = NumberPair,
+                        AcademicTerm = AcademicTerm,
+                        PairType = PairType,
+                        DayOfWeek = DayOfWeek,
+                        TypeWeek = TypeWeek,
+                        Date = Date
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Замена создана: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения замены", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -113,9 +130,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteSubstitutionAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
+            try
+            {
+                await _api.DeleteSubstitutionAsync(Selected.Id);
+                Logger.Info($"Замена удалена: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления замены", ex);
+            }
         }
     }
 }

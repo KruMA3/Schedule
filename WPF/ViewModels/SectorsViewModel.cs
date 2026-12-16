@@ -52,35 +52,52 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetSectorsAsync();
-            if (list != null) foreach (var s in list) Items.Add(s);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetSectorsAsync();
+                if (list != null) foreach (var s in list) Items.Add(s);
+                View.Refresh();
+                Logger.Info($"Секторы загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки секторов", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(Name)) return;
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.Name = Name;
-                Selected.StartTime = StartTime;
-                Selected.EndTime = EndTime;
-                await _api.UpdateSectorAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateSectorAsync(new Sectors
+                if (IsEditMode && Selected != null)
                 {
-                    Name = Name,
-                    StartTime = StartTime,
-                    EndTime = EndTime
-                });
-                if (created != null) Items.Add(created);
+                    Selected.Name = Name;
+                    Selected.StartTime = StartTime;
+                    Selected.EndTime = EndTime;
+                    await _api.UpdateSectorAsync(Selected.Id, Selected);
+                    Logger.Info($"Сектор обновлён: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateSectorAsync(new Sectors
+                    {
+                        Name = Name,
+                        StartTime = StartTime,
+                        EndTime = EndTime
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Сектор создан: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения сектора", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -95,21 +112,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteSectorAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Название", "Начало", "Конец" };
-            var rows = View.Cast<Sectors>().Select(s => new[]
+            try
             {
-                s.Id.ToString(), s.Name,
-                s.StartTime.ToString(@"hh\:mm"), s.EndTime.ToString(@"hh\:mm")
-            }).ToList();
-            PdfExporter.Export("Секторы", headers, rows);
+                await _api.DeleteSectorAsync(Selected.Id);
+                Logger.Info($"Сектор удалён: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления сектора", ex);
+            }
         }
     }
 }

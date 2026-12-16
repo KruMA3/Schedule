@@ -85,20 +85,28 @@ namespace WPF
 
         private async Task LoadAsync()
         {
-            _sectors = (await _api.GetSectorsAsync() ?? new()).OrderBy(s => s.StartTime).ToList();
-            _groups = (await _api.GetGroupsAsync() ?? new())
-                .OrderBy(g => g.Year)
-                .ThenBy(g => g.Name)
-                .ThenBy(g => g.GroupNumber)
-                .ToList();
-            _existing = await _api.GetScheduleAsync() ?? new();
-            _teacherSubjects = await _api.GetTeacherSubjectsAsync() ?? new();
-            _rooms = await _api.GetRoomsAsync() ?? new();
-            _teachers = await _api.GetTeachersAsync() ?? new();
-            _disciplines = await _api.GetDisciplinesAsync() ?? new();
+            try
+            {
+                _sectors = (await _api.GetSectorsAsync() ?? new()).OrderBy(s => s.StartTime).ToList();
+                _groups = (await _api.GetGroupsAsync() ?? new())
+                    .OrderBy(g => g.Year).ThenBy(g => g.Name).ThenBy(g => g.GroupNumber).ToList();
+                _existing = await _api.GetScheduleAsync() ?? new();
+                _teacherSubjects = await _api.GetTeacherSubjectsAsync() ?? new();
+                _rooms = await _api.GetRoomsAsync() ?? new();
+                _teachers = await _api.GetTeachersAsync() ?? new();
+                _disciplines = await _api.GetDisciplinesAsync() ?? new();
 
-            FillCombos();
-            RebuildGrid();
+                FillCombos();
+                RebuildGrid();
+                Logger.Info($"Конструктор загружен: групп={_groups.Count}, пар={_sectors.Count}, " +
+                            $"связок={_teacherSubjects.Count}, аудиторий={_rooms.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки конструктора расписания", ex);
+                MessageBox.Show($"Ошибка загрузки: {ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void FillCombos()
@@ -167,82 +175,74 @@ namespace WPF
 
             if (ts.IsEmpty)
             {
+                Logger.Warn($"Дисциплина не задана: группа {g.Name}, преподаватель {ts.TeacherName}");
                 MessageBox.Show(
                     $"У связки «{g.Name}» преподаватель {ts.TeacherName} не задана дисциплина. " +
                     $"Выберите другую связку или заполните дисциплину на странице «Учителя и дисциплины».",
-                    "Дисциплина не задана",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                    "Дисциплина не задана", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (_rows.Any(r => r.GroupId == g.Id && r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber))
             {
-                MessageBox.Show(
-                    $"У группы «{g.Name}» в {Days[dayOfWeek - 1]}, {pairNumber} пара уже есть занятие.",
-                    "Конфликт",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                Logger.Warn($"Конфликт: у группы {g.Name} уже есть пара {dayOfWeek}/{pairNumber}");
+                MessageBox.Show($"У группы «{g.Name}» в {Days[dayOfWeek - 1]}, {pairNumber} пара уже есть занятие.",
+                    "Конфликт", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             int groupPairs = _rows.Count(r => r.GroupId == g.Id) + 1;
             if (groupPairs * HoursPerPair > MaxHoursPerWeek)
             {
+                Logger.Warn($"Лимит 40 ч/нед: группа {g.Name}, {groupPairs} пар");
                 MessageBox.Show(
                     $"Группа «{g.Name}»: превышен лимит {MaxHoursPerWeek} часов в неделю " +
                     $"({MaxPairsPerWeek} пар). Сейчас {groupPairs - 1} пар.",
-                    "Ограничение нагрузки",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                    "Ограничение нагрузки", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var teacherConflict = _rows.FirstOrDefault(r =>
-                r.DayOfWeek == dayOfWeek &&
-                r.PairNumber == pairNumber &&
-                r.TeacherId == ts.TeacherId);
+                r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber && r.TeacherId == ts.TeacherId);
             if (teacherConflict != null)
             {
                 if (teacherConflict.RoomId != room.Id)
                 {
+                    Logger.Warn($"Конфликт преподавателя {ts.TeacherName}: две аудитории в один день/пару");
                     MessageBox.Show(
                         $"Преподаватель {ts.TeacherName} в {Days[dayOfWeek - 1]}, {pairNumber} пара " +
                         $"уже ведёт у группы «{teacherConflict.GroupName}» в аудитории {teacherConflict.RoomNumber}. " +
                         $"Нельзя назначить его в другую аудиторию ({room.Text}).",
-                        "Конфликт преподавателя",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                        "Конфликт преподавателя", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
                 int totalStudents = _rows
-                    .Where(r => r.DayOfWeek == dayOfWeek &&
-                                r.PairNumber == pairNumber &&
-                                r.TeacherId == ts.TeacherId &&
-                                r.RoomId == room.Id)
+                    .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber &&
+                                r.TeacherId == ts.TeacherId && r.RoomId == room.Id)
                     .Sum(r => r.GroupCount) + g.Count;
 
                 if (totalStudents > room.CountPlace)
                 {
+                    Logger.Warn($"Нехватка мест: ауд. {room.Number} ({room.CountPlace}), студентов {totalStudents}");
                     MessageBox.Show(
                         $"В аудитории {room.Number} мест {room.CountPlace}, " +
                         $"а студентов (с учётом группы «{g.Name}») — {totalStudents}.",
-                        "Не хватает мест",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                        "Не хватает мест", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
             }
 
             var roomConflict = _rows.FirstOrDefault(r =>
-                r.DayOfWeek == dayOfWeek &&
-                r.PairNumber == pairNumber &&
-                r.RoomId == room.Id &&
-                r.TeacherId != ts.TeacherId);
+                r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber &&
+                r.RoomId == room.Id && r.TeacherId != ts.TeacherId);
             if (roomConflict != null)
             {
+                Logger.Warn($"Конфликт аудитории {room.Number}: уже занята преподавателем {roomConflict.TeacherName}");
                 MessageBox.Show(
                     $"Аудитория {room.Number} в {Days[dayOfWeek - 1]}, {pairNumber} пара " +
-                    $"уже занята преподавателем {roomConflict.TeacherName} (группа «{roomConflict.GroupName}»). " +
-                    $"В одной аудитории может быть только один преподаватель.",
-                    "Конфликт аудитории",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                    $"уже занята преподавателем {roomConflict.TeacherName} (группа «{roomConflict.GroupName}»).",
+                    "Конфликт аудитории", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -265,6 +265,8 @@ namespace WPF
 
             _rows.Add(row);
             RebuildGrid();
+            Logger.Info($"Добавлена пара: {g.Name}, {Days[dayOfWeek - 1]}, {pairNumber} пара, " +
+                        $"{ts.TeacherName}, ауд. {room.Number}");
         }
 
         private void RemoveRow_Click(object sender, RoutedEventArgs e)
@@ -272,6 +274,7 @@ namespace WPF
             if (RowsGrid.SelectedItem is not ScheduleRow row) return;
             _rows.Remove(row);
             RebuildGrid();
+            Logger.Info($"Удалена пара: {row.GroupName}, {row.DayName}, {row.PairNumber} пара");
         }
 
         private void RebuildGrid()
@@ -320,8 +323,7 @@ namespace WPF
                     int dayOfWeek = d + 1;
                     var rowsInCell = _rows
                         .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber)
-                        .OrderBy(r => r.GroupName)
-                        .ToList();
+                        .OrderBy(r => r.GroupName).ToList();
 
                     var cell = new Border
                     {
@@ -398,6 +400,7 @@ namespace WPF
         {
             _rows.Clear();
             RebuildGrid();
+            Logger.Info("Строки конструктора очищены");
         }
 
         private async void Save_Click(object sender, RoutedEventArgs e)
@@ -410,25 +413,35 @@ namespace WPF
             }
 
             int created = 0;
-            foreach (var r in _rows)
+            try
             {
-                var date = _weekStart.AddDays(r.DayOfWeek - 1);
-                var model = new Schedule
+                foreach (var r in _rows)
                 {
-                    NumberPair = r.PairNumber,
-                    AcademicTerm = 1,
-                    PairType = Share.Enum.PairType.WholeGroup,
-                    DayOfWeek = r.DayOfWeek,
-                    TypeWeek = Share.Enum.TypeWeek.EveryWeek,
-                    Date = date
-                };
-                var createdItem = await _api.CreateScheduleAsync(model);
-                if (createdItem != null) created++;
-            }
+                    var date = _weekStart.AddDays(r.DayOfWeek - 1);
+                    var model = new Schedule
+                    {
+                        NumberPair = r.PairNumber,
+                        AcademicTerm = 1,
+                        PairType = Share.Enum.PairType.WholeGroup,
+                        DayOfWeek = r.DayOfWeek,
+                        TypeWeek = Share.Enum.TypeWeek.EveryWeek,
+                        Date = date
+                    };
+                    var createdItem = await _api.CreateScheduleAsync(model);
+                    if (createdItem != null) created++;
+                }
 
-            MessageBox.Show($"Создано записей: {created}", "Сохранение",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            await LoadAsync();
+                Logger.Info($"Сохранено записей расписания: {created}");
+                MessageBox.Show($"Создано записей: {created}", "Сохранение",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                await LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения расписания", ex);
+                MessageBox.Show($"Ошибка сохранения: {ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
         }
 
         private void ExportPdf_Click(object sender, RoutedEventArgs e)
@@ -442,8 +455,7 @@ namespace WPF
                     int dayOfWeek = d + 1;
                     var rows = _rows
                         .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber)
-                        .OrderBy(r => r.GroupName)
-                        .ToList();
+                        .OrderBy(r => r.GroupName).ToList();
                     if (rows.Count == 0) continue;
 
                     cells.Add(new ScheduleCell
@@ -456,6 +468,7 @@ namespace WPF
                 }
             }
 
+            Logger.Info($"Экспорт расписания в PDF (ячеек: {cells.Count})");
             PdfExporter.ExportSchedule(
                 title: "Расписание занятий",
                 sectors: _sectors,
@@ -464,6 +477,10 @@ namespace WPF
                 generatedAt: DateTime.Now);
         }
 
-        private void Close_Click(object sender, RoutedEventArgs e) => Close();
+        private void Close_Click(object sender, RoutedEventArgs e)
+        {
+            Logger.Info("Окно составления расписания закрыто");
+            Close();
+        }
     }
 }

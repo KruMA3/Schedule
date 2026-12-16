@@ -57,37 +57,54 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetRoomsAsync();
-            if (list != null) foreach (var r in list) Items.Add(r);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetRoomsAsync();
+                if (list != null) foreach (var r in list) Items.Add(r);
+                View.Refresh();
+                Logger.Info($"Аудитории загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки аудиторий", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(Number)) return;
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.Number = Number;
-                Selected.CountPlace = CountPlace;
-                Selected.TypeRoomsId = TypeRoomsId;
-                Selected.SectorsId = SectorsId;
-                await _api.UpdateRoomAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateRoomAsync(new Rooms
+                if (IsEditMode && Selected != null)
                 {
-                    Number = Number,
-                    CountPlace = CountPlace,
-                    TypeRoomsId = TypeRoomsId,
-                    SectorsId = SectorsId
-                });
-                if (created != null) Items.Add(created);
+                    Selected.Number = Number;
+                    Selected.CountPlace = CountPlace;
+                    Selected.TypeRoomsId = TypeRoomsId;
+                    Selected.SectorsId = SectorsId;
+                    await _api.UpdateRoomAsync(Selected.Id, Selected);
+                    Logger.Info($"Аудитория обновлена: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateRoomAsync(new Rooms
+                    {
+                        Number = Number,
+                        CountPlace = CountPlace,
+                        TypeRoomsId = TypeRoomsId,
+                        SectorsId = SectorsId
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Аудитория создана: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения аудитории", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -102,21 +119,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteRoomAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Номер", "Мест", "Тип (Id)", "Сектор (Id)" };
-            var rows = View.Cast<Rooms>().Select(r => new[]
+            try
             {
-                r.Id.ToString(), r.Number, r.CountPlace.ToString(),
-                r.TypeRoomsId.ToString(), r.SectorsId.ToString()
-            }).ToList();
-            PdfExporter.Export("Аудитории", headers, rows);
+                await _api.DeleteRoomAsync(Selected.Id);
+                Logger.Info($"Аудитория удалена: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления аудитории", ex);
+            }
         }
     }
 }

@@ -56,47 +56,63 @@ namespace WPF.ViewModels
             return (t.LastName ?? "").ToLower().Contains(q)
                 || (t.FirstName ?? "").ToLower().Contains(q)
                 || (t.MiddleName ?? "").ToLower().Contains(q)
-                || (t.Email ?? "").ToLower().Contains(q)
-                || t.RoleId.ToString().Contains(q);
+                || (t.Email ?? "").ToLower().Contains(q);
         }
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetTeachersAsync();
-            if (list != null) foreach (var t in list) Items.Add(t);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetTeachersAsync();
+                if (list != null) foreach (var t in list) Items.Add(t);
+                View.Refresh();
+                Logger.Info($"Преподаватели загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки преподавателей", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(LastName)) return;
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.FirstName = FirstName;
-                Selected.MiddleName = MiddleName;
-                Selected.LastName = LastName;
-                Selected.Email = Email;
-                Selected.RoleId = RoleId;
-                Selected.Password = Password;
-                await _api.UpdateTeacherAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateTeacherAsync(new Teacher
+                if (IsEditMode && Selected != null)
                 {
-                    FirstName = FirstName,
-                    MiddleName = MiddleName,
-                    LastName = LastName,
-                    Email = Email,
-                    RoleId = RoleId,
-                    Password = Password
-                });
-                if (created != null) Items.Add(created);
+                    Selected.FirstName = FirstName;
+                    Selected.MiddleName = MiddleName;
+                    Selected.LastName = LastName;
+                    Selected.Email = Email;
+                    Selected.RoleId = RoleId;
+                    Selected.Password = Password;
+                    await _api.UpdateTeacherAsync(Selected.Id, Selected);
+                    Logger.Info($"Преподаватель обновлён: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateTeacherAsync(new Teacher
+                    {
+                        FirstName = FirstName,
+                        MiddleName = MiddleName,
+                        LastName = LastName,
+                        Email = Email,
+                        RoleId = RoleId,
+                        Password = Password
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Преподаватель создан: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения преподавателя", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -112,21 +128,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteTeacherAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Фамилия", "Имя", "Отчество", "Email", "RoleId" };
-            var rows = View.Cast<Teacher>().Select(t => new[]
+            try
             {
-                t.Id.ToString(), t.LastName, t.FirstName, t.MiddleName,
-                t.Email, t.RoleId.ToString()
-            }).ToList();
-            PdfExporter.Export("Преподаватели", headers, rows);
+                await _api.DeleteTeacherAsync(Selected.Id);
+                Logger.Info($"Преподаватель удалён: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления преподавателя", ex);
+            }
         }
     }
 }

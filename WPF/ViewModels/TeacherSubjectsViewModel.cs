@@ -60,40 +60,57 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetTeacherSubjectsAsync();
-            if (list != null) foreach (var s in list) Items.Add(s);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetTeacherSubjectsAsync();
+                if (list != null) foreach (var s in list) Items.Add(s);
+                View.Refresh();
+                Logger.Info($"Назначения загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки назначений", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.DisciplinesId = DisciplinesId;
-                Selected.TeacherId = TeacherId;
-                Selected.GroupId = GroupId;
-                Selected.PracticeTime = PracticeTime;
-                Selected.LectureTime = LectureTime;
-                Selected.CourseTime = CourseTime;
-                await _api.UpdateTeacherSubjectAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateTeacherSubjectAsync(new TeacherSubjects
+                if (IsEditMode && Selected != null)
                 {
-                    DisciplinesId = DisciplinesId,
-                    TeacherId = TeacherId,
-                    GroupId = GroupId,
-                    PracticeTime = PracticeTime,
-                    LectureTime = LectureTime,
-                    CourseTime = CourseTime
-                });
-                if (created != null) Items.Add(created);
+                    Selected.DisciplinesId = DisciplinesId;
+                    Selected.TeacherId = TeacherId;
+                    Selected.GroupId = GroupId;
+                    Selected.PracticeTime = PracticeTime;
+                    Selected.LectureTime = LectureTime;
+                    Selected.CourseTime = CourseTime;
+                    await _api.UpdateTeacherSubjectAsync(Selected.Id, Selected);
+                    Logger.Info($"Назначение обновлено: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateTeacherSubjectAsync(new TeacherSubjects
+                    {
+                        DisciplinesId = DisciplinesId,
+                        TeacherId = TeacherId,
+                        GroupId = GroupId,
+                        PracticeTime = PracticeTime,
+                        LectureTime = LectureTime,
+                        CourseTime = CourseTime
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Назначение создано: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения назначения", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -109,23 +126,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteTeacherSubjectAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Дисциплина", "Преподаватель", "Группа",
-                                  "Практика", "Лекции", "Курс" };
-            var rows = View.Cast<TeacherSubjects>().Select(ts => new[]
+            try
             {
-                ts.Id.ToString(), ts.DisciplinesId.ToString(), ts.TeacherId.ToString(),
-                ts.GroupId.ToString(), ts.PracticeTime.ToString(),
-                ts.LectureTime.ToString(), ts.CourseTime.ToString()
-            }).ToList();
-            PdfExporter.Export("Назначения преподавателей", headers, rows);
+                await _api.DeleteTeacherSubjectAsync(Selected.Id);
+                Logger.Info($"Назначение удалено: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления назначения", ex);
+            }
         }
     }
 }

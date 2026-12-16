@@ -76,15 +76,18 @@ namespace WPF.Services
                     });
                 }).GeneratePdf(save.FileName);
 
+                Logger.Info($"PDF сохранён: {save.FileName} (строк: {rows.Count})");
                 MessageBox.Show($"PDF сохранён:\n{save.FileName}", "Экспорт",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
+                Logger.Error("Ошибка экспорта PDF", ex);
                 MessageBox.Show($"Ошибка экспорта PDF: {ex.Message}", "Экспорт",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
         public static void ExportSchedule(
             string title,
             List<Sectors> sectors,
@@ -205,11 +208,13 @@ namespace WPF.Services
                     });
                 }).GeneratePdf(save.FileName);
 
+                Logger.Info($"PDF расписания сохранён: {save.FileName} (ячеек: {cells.Count})");
                 MessageBox.Show($"PDF сохранён:\n{save.FileName}", "Экспорт",
                     MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
+                Logger.Error("Ошибка экспорта расписания в PDF", ex);
                 MessageBox.Show($"Ошибка экспорта PDF: {ex.Message}", "Экспорт",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }

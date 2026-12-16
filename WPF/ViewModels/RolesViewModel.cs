@@ -35,10 +35,18 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetRolesAsync();
-            if (list != null) foreach (var r in list) Items.Add(r);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetRolesAsync();
+                if (list != null) foreach (var r in list) Items.Add(r);
+                View.Refresh();
+                Logger.Info($"Роли загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки ролей", ex);
+            }
         }
     }
 }

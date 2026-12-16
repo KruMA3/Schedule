@@ -61,41 +61,58 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetGroupsAsync();
-            if (list != null) foreach (var g in list) Items.Add(g);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetGroupsAsync();
+                if (list != null) foreach (var g in list) Items.Add(g);
+                View.Refresh();
+                Logger.Info($"Группы загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки групп", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(Name)) return;
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.Name = Name;
-                Selected.Specialty = Specialty;
-                Selected.EnrollmentYear = EnrollmentYear;
-                Selected.Year = Year;
-                Selected.GroupNumber = GroupNumber;
-                Selected.Count = Count;
-                await _api.UpdateGroupAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateGroupAsync(new Group
+                if (IsEditMode && Selected != null)
                 {
-                    Name = Name,
-                    Specialty = Specialty,
-                    EnrollmentYear = EnrollmentYear,
-                    Year = Year,
-                    GroupNumber = GroupNumber,
-                    Count = Count
-                });
-                if (created != null) Items.Add(created);
+                    Selected.Name = Name;
+                    Selected.Specialty = Specialty;
+                    Selected.EnrollmentYear = EnrollmentYear;
+                    Selected.Year = Year;
+                    Selected.GroupNumber = GroupNumber;
+                    Selected.Count = Count;
+                    await _api.UpdateGroupAsync(Selected.Id, Selected);
+                    Logger.Info($"Группа обновлена: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateGroupAsync(new Group
+                    {
+                        Name = Name,
+                        Specialty = Specialty,
+                        EnrollmentYear = EnrollmentYear,
+                        Year = Year,
+                        GroupNumber = GroupNumber,
+                        Count = Count
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Группа создана: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения группы", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -111,22 +128,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteGroupAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Название", "Специальность", "Год набора", "Курс", "Номер", "Кол-во" };
-            var rows = View.Cast<Group>().Select(g => new[]
+            try
             {
-                g.Id.ToString(), g.Name, g.Specialty,
-                g.EnrollmentYear.ToString("dd.MM.yyyy"),
-                g.Year.ToString(), g.GroupNumber.ToString(), g.Count.ToString()
-            }).ToList();
-            PdfExporter.Export("Группы", headers, rows);
+                await _api.DeleteGroupAsync(Selected.Id);
+                Logger.Info($"Группа удалена: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления группы", ex);
+            }
         }
     }
 }

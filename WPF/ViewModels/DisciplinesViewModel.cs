@@ -51,33 +51,50 @@ namespace WPF.ViewModels
 
         public async Task LoadAsync()
         {
-            Items.Clear();
-            var list = await _api.GetDisciplinesAsync();
-            if (list != null) foreach (var d in list) Items.Add(d);
-            View.Refresh();
+            try
+            {
+                Items.Clear();
+                var list = await _api.GetDisciplinesAsync();
+                if (list != null) foreach (var d in list) Items.Add(d);
+                View.Refresh();
+                Logger.Info($"Дисциплины загружены: {Items.Count}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка загрузки дисциплин", ex);
+            }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
             if (string.IsNullOrWhiteSpace(Name)) return;
-            if (IsEditMode && Selected != null)
+            try
             {
-                Selected.Name = Name;
-                Selected.Code = Code;
-                await _api.UpdateDisciplineAsync(Selected.Id, Selected);
-            }
-            else
-            {
-                var created = await _api.CreateDisciplineAsync(new Disciplines
+                if (IsEditMode && Selected != null)
                 {
-                    Name = Name,
-                    Code = Code
-                });
-                if (created != null) Items.Add(created);
+                    Selected.Name = Name;
+                    Selected.Code = Code;
+                    await _api.UpdateDisciplineAsync(Selected.Id, Selected);
+                    Logger.Info($"Дисциплина обновлена: Id={Selected.Id}");
+                }
+                else
+                {
+                    var created = await _api.CreateDisciplineAsync(new Disciplines
+                    {
+                        Name = Name,
+                        Code = Code
+                    });
+                    if (created != null) Items.Add(created);
+                    Logger.Info($"Дисциплина создана: Id={created?.Id}");
+                }
+                ResetForm();
+                View.Refresh();
             }
-            ResetForm();
-            View.Refresh();
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка сохранения дисциплины", ex);
+            }
         }
 
         [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
@@ -92,20 +109,17 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
-            await _api.DeleteDisciplineAsync(Selected.Id);
-            Items.Remove(Selected);
-            Selected = null; ResetForm();
-        }
-
-        [RelayCommand]
-        private void ExportPdf()
-        {
-            var headers = new[] { "Id", "Название", "Код" };
-            var rows = View.Cast<Disciplines>().Select(d => new[]
+            try
             {
-                d.Id.ToString(), d.Name, d.Code
-            }).ToList();
-            PdfExporter.Export("Дисциплины", headers, rows);
+                await _api.DeleteDisciplineAsync(Selected.Id);
+                Logger.Info($"Дисциплина удалена: Id={Selected.Id}");
+                Items.Remove(Selected);
+                Selected = null; ResetForm();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления дисциплины", ex);
+            }
         }
     }
 }
