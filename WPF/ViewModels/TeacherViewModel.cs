@@ -20,7 +20,7 @@ namespace WPF.ViewModels
         [ObservableProperty] private string middleName = "";
         [ObservableProperty] private string lastName = "";
         [ObservableProperty] private string email = "";
-        [ObservableProperty] private string roleId = "1";
+        [ObservableProperty] private int roleId = 1;
         [ObservableProperty] private string password = "";
         [ObservableProperty] private string searchText = "";
         [ObservableProperty] private bool isEditMode;
@@ -42,7 +42,7 @@ namespace WPF.ViewModels
             MiddleName = value.MiddleName;
             LastName = value.LastName;
             Email = value.Email;
-            RoleId = value.RoleId;
+            RoleId = RoleId;
             Password = "";
             IsEditMode = true;
             FormTitle = $"Редактирование преподавателя #{value.Id}";
@@ -56,8 +56,7 @@ namespace WPF.ViewModels
             return (t.LastName ?? "").ToLower().Contains(q)
                 || (t.FirstName ?? "").ToLower().Contains(q)
                 || (t.MiddleName ?? "").ToLower().Contains(q)
-                || (t.Email ?? "").ToLower().Contains(q)
-                || (t.RoleId ?? "").ToLower().Contains(q);
+                || (t.Email ?? "").ToLower().Contains(q);
         }
 
         public async Task LoadAsync()
@@ -67,6 +66,7 @@ namespace WPF.ViewModels
             if (list != null) foreach (var t in list) Items.Add(t);
             View.Refresh();
         }
+
 
         [RelayCommand]
         private async Task SaveAsync()
@@ -104,7 +104,7 @@ namespace WPF.ViewModels
         private void ResetForm()
         {
             FirstName = ""; MiddleName = ""; LastName = ""; Email = "";
-            RoleId = "1"; Password = "";
+            RoleId = 1; Password = "";
             IsEditMode = false; FormTitle = "Новый преподаватель";
         }
 
@@ -124,7 +124,7 @@ namespace WPF.ViewModels
             var rows = View.Cast<Teacher>().Select(t => new[]
             {
                 t.Id.ToString(), t.LastName, t.FirstName, t.MiddleName,
-                t.Email, t.RoleId ?? ""
+                t.Email, t.RoleId.ToString()
             }).ToList();
             PdfExporter.Export("Преподаватели", headers, rows);
         }

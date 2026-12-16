@@ -40,8 +40,6 @@ namespace WPF.ViewModels
         partial void OnSelectedChanged(Schedule? value)
         {
             if (value == null) return;
-            RoomsId = value.RoomsId;
-            TeacherSubjectsId = value.TeacherSubjectsId;
             NumberPair = value.NumberPair;
             AcademicTerm = value.AcademicTerm;
             PairType = value.PairType;
@@ -58,8 +56,6 @@ namespace WPF.ViewModels
             if (obj is not Schedule s) return false;
             var q = SearchText.Trim().ToLower();
             return s.Id.ToString().Contains(q)
-                || s.RoomsId.ToString().Contains(q)
-                || s.TeacherSubjectsId.ToString().Contains(q)
                 || s.NumberPair.ToString().Contains(q)
                 || (s.PairType ?? "").ToLower().Contains(q)
                 || (s.TypeWeek ?? "").ToLower().Contains(q)
@@ -79,8 +75,6 @@ namespace WPF.ViewModels
         {
             if (IsEditMode && Selected != null)
             {
-                Selected.RoomsId = RoomsId;
-                Selected.TeacherSubjectsId = TeacherSubjectsId;
                 Selected.NumberPair = NumberPair;
                 Selected.AcademicTerm = AcademicTerm;
                 Selected.PairType = PairType;
@@ -93,8 +87,6 @@ namespace WPF.ViewModels
             {
                 var created = await _api.CreateScheduleAsync(new Schedule
                 {
-                    RoomsId = RoomsId,
-                    TeacherSubjectsId = TeacherSubjectsId,
                     NumberPair = NumberPair,
                     AcademicTerm = AcademicTerm,
                     PairType = PairType,
@@ -134,8 +126,7 @@ namespace WPF.ViewModels
                                   "Тип пары", "День", "Неделя", "Дата" };
             var rows = View.Cast<Schedule>().Select(s => new[]
             {
-                s.Id.ToString(), s.RoomsId.ToString(), s.TeacherSubjectsId.ToString(),
-                s.NumberPair.ToString(), s.AcademicTerm.ToString(), s.PairType,
+                s.Id.ToString(), s.NumberPair.ToString(), s.AcademicTerm.ToString(), s.PairType,
                 s.DayOfWeek.ToString(), s.TypeWeek, s.Date.ToString("dd.MM.yyyy")
             }).ToList();
             PdfExporter.Export("Расписание", headers, rows);
