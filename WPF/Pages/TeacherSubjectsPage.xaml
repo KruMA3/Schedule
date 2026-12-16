@@ -24,7 +24,7 @@
                     <TextBox Width="60" Margin="0,0,12,4" Text="{Binding PracticeTime}"/>
                     <TextBlock Text="Лекции:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="60" Margin="0,0,12,4" Text="{Binding LectureTime}"/>
-                    <TextBlock Text="Курс:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="Курсовые:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="60" Margin="0,0,12,4" Text="{Binding CourseTime}"/>
                     <Button Content="Добавить" Style="{StaticResource BtnAdd}" Command="{Binding SaveCommand}"/>
                     <Button Content="Сброс" Style="{StaticResource BtnBlue}" Command="{Binding ResetCommand}"/>
@@ -52,7 +52,7 @@
                 <DataGridTextColumn Header="Группа" Binding="{Binding GroupId}" Width="90"/>
                 <DataGridTextColumn Header="Практика" Binding="{Binding PracticeTime}" Width="90"/>
                 <DataGridTextColumn Header="Лекции" Binding="{Binding LectureTime}" Width="90"/>
-                <DataGridTextColumn Header="Курс" Binding="{Binding CourseTime}" Width="*"/>
+                <DataGridTextColumn Header="Курсовые" Binding="{Binding CourseTime}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>
