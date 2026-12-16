@@ -9,7 +9,7 @@
         <Border DockPanel.Dock="Top" Background="{StaticResource HeaderBrush}" Padding="10,8">
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="ИС «Расписание»" Foreground="White" FontSize="18"
-                           FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+               FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0"/>
                 <Button Content="Дисциплины"      Style="{StaticResource BtnNav}" Click="OpenDisciplines_Click"/>
                 <Button Content="Группы"          Style="{StaticResource BtnNav}" Click="OpenGroups_Click"/>
                 <Button Content="Аудитории"       Style="{StaticResource BtnNav}" Click="OpenRooms_Click"/>
@@ -19,6 +19,7 @@
                 <Button Content="Роли"            Style="{StaticResource BtnNav}" Click="OpenRoles_Click"/>
                 <Button Content="Секторы"         Style="{StaticResource BtnNav}" Click="OpenSectors_Click"/>
                 <Button Content="Учителя и Дисциплины" Style="{StaticResource BtnNav}" Click="OpenTeacherSubjects_Click"/>
+                <Button Content="Составление расписания" Style="{StaticResource BtnNav}" Click="OpenScheduleConstructor_Click"/>
             </WrapPanel>
         </Border>
 

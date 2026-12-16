@@ -36,7 +36,15 @@ namespace WPF
 
         private void OpenSectors_Click(object sender, RoutedEventArgs e)
             => frame.Navigate(new SectorsPage(_api));
+
         private void OpenTeacherSubjects_Click(object sender, RoutedEventArgs e)
             => frame.Navigate(new TeacherSubjectsPage(_api));
+
+        private void OpenScheduleConstructor_Click(object sender, RoutedEventArgs e)
+        {
+            var win = new ScheduleConstructorWindow(_api);
+            win.Owner = this;
+            win.ShowDialog();
+        }
     }
 }
