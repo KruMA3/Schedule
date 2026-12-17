@@ -57,6 +57,7 @@ namespace RestAPI.Services
             sector.Name = model.Name;
             sector.StartTime = model.StartTime;
             sector.EndTime = model.EndTime;
+            sector.SectorName = model.SectorName;
 
             await _context.SaveChangesAsync();
 

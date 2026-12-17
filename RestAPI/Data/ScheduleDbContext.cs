@@ -45,6 +45,11 @@ namespace RestAPI.Data
             modelBuilder.Entity<Substitution>()
                 .Property(s => s.TypeWeek)
                 .HasConversion<string>();
+            modelBuilder.Entity<Sectors>()
+                .Property(s => s.SectorName)
+                .HasColumnName("SectorName")
+                .HasMaxLength(50);
+            
         }
     }
 }
