@@ -31,7 +31,6 @@ namespace WPF
 
         private DateTime _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
 
-        // --- Вспомогательные классы ---
         public class ScheduleRow
         {
             public int DayOfWeek { get; set; }
@@ -198,7 +197,6 @@ namespace WPF
             int pairNumber = NumberOfPair(sec);
             var sectorName = (SectorNameCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "А";
 
-            // 1) Дисциплина не задана
             if (ts.IsEmpty)
             {
                 Logger.Warn($"Дисциплина не задана: группа {g.Name}, преподаватель {ts.TeacherName}");
@@ -209,7 +207,6 @@ namespace WPF
                 return;
             }
 
-            // 2) Группа уже занята в этот день/пару
             if (_rows.Any(r => r.GroupId == g.Id && r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber))
             {
                 Logger.Warn($"Конфликт: у группы {g.Name} уже есть пара {dayOfWeek}/{pairNumber}");
@@ -219,7 +216,6 @@ namespace WPF
                 return;
             }
 
-            // 3) Лимит 40 ч/нед (20 пар)
             int groupPairs = _rows.Count(r => r.GroupId == g.Id) + 1;
             if (groupPairs * HoursPerPair > MaxHoursPerWeek)
             {
@@ -231,7 +227,6 @@ namespace WPF
                 return;
             }
 
-            // 4) Конфликт преподавателя
             var teacherConflict = _rows.FirstOrDefault(r =>
                 r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber && r.TeacherId == ts.TeacherId);
             if (teacherConflict != null)
@@ -263,7 +258,6 @@ namespace WPF
                 }
             }
 
-            // 5) Конфликт аудитории
             var roomConflict = _rows.FirstOrDefault(r =>
                 r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber &&
                 r.RoomId == room.Id && r.TeacherId != ts.TeacherId);
@@ -277,7 +271,6 @@ namespace WPF
                 return;
             }
 
-            // 6) Добавляем строку
             var row = new ScheduleRow
             {
                 DayOfWeek = dayOfWeek,
@@ -310,7 +303,6 @@ namespace WPF
             Logger.Info($"Удалена пара: {row.GroupName}, {row.DayName}, {row.PairNumber} пара");
         }
 
-        // ---------- Сетка «пара × день» ----------
         private void RebuildGrid()
         {
             GridRoot.Children.Clear();
@@ -432,7 +424,6 @@ namespace WPF
             return int.TryParse(digits, out var n) ? n : 1;
         }
 
-        // ---------- Кнопки ----------
         private async void Load_Click(object sender, RoutedEventArgs e)
             => await LoadAsync();
 
