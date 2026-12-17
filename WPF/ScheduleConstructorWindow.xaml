@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Составление расписания — неделя"
         MinWidth="1000" MinHeight="650"
-        Width="1000" Height="1000"
+        Width="1200" Height="700"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource AppBackgroundBrush}">
     <DockPanel LastChildFill="True">
@@ -30,6 +30,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
+            <!-- Левая панель: форма добавления пары -->
             <Border Grid.Column="0" Background="White" BorderBrush="#D0D7DE"
                     BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,8,0">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -40,6 +41,16 @@
                         <TextBlock Text="Группа:" Margin="0,4,0,2"/>
                         <ComboBox x:Name="GroupCombo" DisplayMemberPath="Name"
                                   SelectedValuePath="Id" SelectionChanged="GroupCombo_Changed"/>
+
+                        <TextBlock Text="Сектор:" Margin="0,8,0,2"/>
+                        <ComboBox x:Name="SectorNameCombo" SelectedIndex="0"
+                                  SelectionChanged="SectorNameCombo_Changed">
+                            <ComboBoxItem Content="А"/>
+                            <ComboBoxItem Content="Б"/>
+                            <ComboBoxItem Content="В"/>
+                            <ComboBoxItem Content="Суббота"/>
+                            <ComboBoxItem Content="Пара-час"/>
+                        </ComboBox>
 
                         <TextBlock Text="День недели:" Margin="0,8,0,2"/>
                         <ComboBox x:Name="DayCombo" SelectedIndex="0">
@@ -71,12 +82,13 @@
                                   HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                                   GridLinesVisibility="Horizontal" RowHeight="22">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="День" Binding="{Binding DayName}" Width="100"/>
-                                <DataGridTextColumn Header="Пара" Binding="{Binding PairNumber}" Width="50"/>
-                                <DataGridTextColumn Header="Группа" Binding="{Binding GroupName}" Width="90"/>
-                                <DataGridTextColumn Header="Преподаватель" Binding="{Binding TeacherName}" Width="130"/>
+                                <DataGridTextColumn Header="День" Binding="{Binding DayName}" Width="90"/>
+                                <DataGridTextColumn Header="Пара" Binding="{Binding PairNumber}" Width="45"/>
+                                <DataGridTextColumn Header="Сектор" Binding="{Binding SectorName}" Width="70"/>
+                                <DataGridTextColumn Header="Группа" Binding="{Binding GroupName}" Width="80"/>
+                                <DataGridTextColumn Header="Преподаватель" Binding="{Binding TeacherName}" Width="120"/>
                                 <DataGridTextColumn Header="Дисциплина" Binding="{Binding DisciplineName}" Width="*"/>
-                                <DataGridTextColumn Header="Аудитория" Binding="{Binding RoomNumber}" Width="80"/>
+                                <DataGridTextColumn Header="Аудитория" Binding="{Binding RoomNumber}" Width="70"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -86,6 +98,7 @@
                 </ScrollViewer>
             </Border>
 
+            <!-- Правая панель: сетка «пара × день» -->
             <Border Grid.Column="1" Background="White" BorderBrush="#D0D7DE"
                     BorderThickness="1" CornerRadius="6" Padding="10">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">

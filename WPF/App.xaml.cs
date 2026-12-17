@@ -11,6 +11,7 @@ namespace WPF
             base.OnStartup(e);
 
             QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+            QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
 
             Logger.Info("WPF-клиент запущен");
 

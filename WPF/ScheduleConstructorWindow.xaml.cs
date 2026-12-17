@@ -11,6 +11,7 @@ namespace WPF
     {
         private readonly ApiClient _api;
 
+        private List<Sectors> _allSectors = new();
         private List<Sectors> _sectors = new();
         private List<Group> _groups = new();
         private List<Schedule> _existing = new();
@@ -30,11 +31,13 @@ namespace WPF
 
         private DateTime _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
 
+        // --- Вспомогательные классы ---
         public class ScheduleRow
         {
             public int DayOfWeek { get; set; }
             public string DayName { get; set; } = "";
             public int PairNumber { get; set; }
+            public string SectorName { get; set; } = "";
             public int GroupId { get; set; }
             public string GroupName { get; set; } = "";
             public int TeacherSubjectId { get; set; }
@@ -83,11 +86,13 @@ namespace WPF
             }
         }
 
+        // ---------- Загрузка ----------
         private async Task LoadAsync()
         {
             try
             {
-                _sectors = (await _api.GetSectorsAsync() ?? new()).OrderBy(s => s.StartTime).ToList();
+                _allSectors = (await _api.GetSectorsAsync() ?? new()).OrderBy(s => s.StartTime).ToList();
+                _sectors = _allSectors;
                 _groups = (await _api.GetGroupsAsync() ?? new())
                     .OrderBy(g => g.Year).ThenBy(g => g.Name).ThenBy(g => g.GroupNumber).ToList();
                 _existing = await _api.GetScheduleAsync() ?? new();
@@ -98,7 +103,8 @@ namespace WPF
 
                 FillCombos();
                 RebuildGrid();
-                Logger.Info($"Конструктор загружен: групп={_groups.Count}, пар={_sectors.Count}, " +
+
+                Logger.Info($"Конструктор загружен: групп={_groups.Count}, секторов={_allSectors.Count}, " +
                             $"связок={_teacherSubjects.Count}, аудиторий={_rooms.Count}");
             }
             catch (Exception ex)
@@ -112,7 +118,8 @@ namespace WPF
         private void FillCombos()
         {
             GroupCombo.ItemsSource = _groups;
-            SectorCombo.ItemsSource = _sectors;
+            FillSectorsBySectorName();
+
             RoomCombo.ItemsSource = _rooms
                 .Select(r => new RoomDisplay
                 {
@@ -124,9 +131,25 @@ namespace WPF
                 .ToList();
 
             if (_groups.Count > 0) GroupCombo.SelectedIndex = 0;
-            if (_sectors.Count > 0) SectorCombo.SelectedIndex = 0;
             if (RoomCombo.Items.Count > 0) RoomCombo.SelectedIndex = 0;
             DayCombo.SelectedIndex = 0;
+        }
+
+        private void FillSectorsBySectorName()
+        {
+            var sectorName = (SectorNameCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "А";
+            _sectors = _allSectors
+                .Where(s => s.SectorName == sectorName)
+                .OrderBy(s => s.StartTime)
+                .ToList();
+
+            SectorCombo.ItemsSource = _sectors;
+            if (_sectors.Count > 0) SectorCombo.SelectedIndex = 0;
+        }
+
+        private void SectorNameCombo_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (IsLoaded) FillSectorsBySectorName();
         }
 
         private void GroupCombo_Changed(object sender, SelectionChangedEventArgs e)
@@ -162,6 +185,7 @@ namespace WPF
             if (tsList.Count > 0) TeacherSubjectCombo.SelectedIndex = 0;
         }
 
+        // ---------- Добавление пары ----------
         private void AddRow_Click(object sender, RoutedEventArgs e)
         {
             if (GroupCombo.SelectedItem is not Group g) return;
@@ -172,7 +196,9 @@ namespace WPF
 
             int dayOfWeek = DayCombo.SelectedIndex + 1;
             int pairNumber = NumberOfPair(sec);
+            var sectorName = (SectorNameCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "А";
 
+            // 1) Дисциплина не задана
             if (ts.IsEmpty)
             {
                 Logger.Warn($"Дисциплина не задана: группа {g.Name}, преподаватель {ts.TeacherName}");
@@ -183,14 +209,17 @@ namespace WPF
                 return;
             }
 
+            // 2) Группа уже занята в этот день/пару
             if (_rows.Any(r => r.GroupId == g.Id && r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber))
             {
                 Logger.Warn($"Конфликт: у группы {g.Name} уже есть пара {dayOfWeek}/{pairNumber}");
-                MessageBox.Show($"У группы «{g.Name}» в {Days[dayOfWeek - 1]}, {pairNumber} пара уже есть занятие.",
+                MessageBox.Show(
+                    $"У группы «{g.Name}» в {Days[dayOfWeek - 1]}, {pairNumber} пара уже есть занятие.",
                     "Конфликт", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
+            // 3) Лимит 40 ч/нед (20 пар)
             int groupPairs = _rows.Count(r => r.GroupId == g.Id) + 1;
             if (groupPairs * HoursPerPair > MaxHoursPerWeek)
             {
@@ -202,6 +231,7 @@ namespace WPF
                 return;
             }
 
+            // 4) Конфликт преподавателя
             var teacherConflict = _rows.FirstOrDefault(r =>
                 r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber && r.TeacherId == ts.TeacherId);
             if (teacherConflict != null)
@@ -233,12 +263,13 @@ namespace WPF
                 }
             }
 
+            // 5) Конфликт аудитории
             var roomConflict = _rows.FirstOrDefault(r =>
                 r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber &&
                 r.RoomId == room.Id && r.TeacherId != ts.TeacherId);
             if (roomConflict != null)
             {
-                Logger.Warn($"Конфликт аудитории {room.Number}: уже занята преподавателем {roomConflict.TeacherName}");
+                Logger.Warn($"Конфликт аудитории {room.Number}: занята преподавателем {roomConflict.TeacherName}");
                 MessageBox.Show(
                     $"Аудитория {room.Number} в {Days[dayOfWeek - 1]}, {pairNumber} пара " +
                     $"уже занята преподавателем {roomConflict.TeacherName} (группа «{roomConflict.GroupName}»).",
@@ -246,11 +277,13 @@ namespace WPF
                 return;
             }
 
+            // 6) Добавляем строку
             var row = new ScheduleRow
             {
                 DayOfWeek = dayOfWeek,
                 DayName = Days[dayOfWeek - 1],
                 PairNumber = pairNumber,
+                SectorName = sectorName,
                 GroupId = g.Id,
                 GroupName = g.Name,
                 TeacherSubjectId = ts.Id,
@@ -266,7 +299,7 @@ namespace WPF
             _rows.Add(row);
             RebuildGrid();
             Logger.Info($"Добавлена пара: {g.Name}, {Days[dayOfWeek - 1]}, {pairNumber} пара, " +
-                        $"{ts.TeacherName}, ауд. {room.Number}");
+                        $"сектор {sectorName}, {ts.TeacherName}, ауд. {room.Number}");
         }
 
         private void RemoveRow_Click(object sender, RoutedEventArgs e)
@@ -277,6 +310,7 @@ namespace WPF
             Logger.Info($"Удалена пара: {row.GroupName}, {row.DayName}, {row.PairNumber} пара");
         }
 
+        // ---------- Сетка «пара × день» ----------
         private void RebuildGrid()
         {
             GridRoot.Children.Clear();
@@ -292,12 +326,14 @@ namespace WPF
             for (int d = 0; d < Days.Length; d++)
                 AddHeader(GridRoot, Days[d], 0, d + 1);
 
+            var pairNumbers = _sectors.Select(NumberOfPair).Distinct().OrderBy(n => n).ToList();
+
             int row = 1;
-            foreach (var sec in _sectors)
+            foreach (var pn in pairNumbers)
             {
                 GridRoot.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                int pairNumber = NumberOfPair(sec);
 
+                var sec = _sectors.FirstOrDefault(s => NumberOfPair(s) == pn);
                 var pairBorder = new Border
                 {
                     BorderBrush = Brushes.LightGray,
@@ -309,9 +345,12 @@ namespace WPF
                 {
                     Children =
                     {
-                        new TextBlock { Text = sec.Name, FontWeight = FontWeights.SemiBold, FontSize = 12 },
-                        new TextBlock { Text = $"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}",
-                                        FontSize = 10, Foreground = Brushes.DimGray }
+                        new TextBlock { Text = $"{pn} пара", FontWeight = FontWeights.SemiBold, FontSize = 12 },
+                        new TextBlock
+                        {
+                            Text = sec != null ? $"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}" : "",
+                            FontSize = 10, Foreground = Brushes.DimGray
+                        }
                     }
                 };
                 Grid.SetRow(pairBorder, row);
@@ -322,7 +361,7 @@ namespace WPF
                 {
                     int dayOfWeek = d + 1;
                     var rowsInCell = _rows
-                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber)
+                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pn)
                         .OrderBy(r => r.GroupName).ToList();
 
                     var cell = new Border
@@ -348,7 +387,7 @@ namespace WPF
                         {
                             sp.Children.Add(new TextBlock
                             {
-                                Text = $"{r.GroupName} | {r.TeacherName} | ауд. {r.RoomNumber}",
+                                Text = $"{r.GroupName} | {r.TeacherName} | ауд. {r.RoomNumber} | {r.SectorName}",
                                 FontSize = 11,
                                 TextWrapping = TextWrapping.Wrap,
                                 Margin = new Thickness(0, 1, 0, 1)
@@ -393,6 +432,7 @@ namespace WPF
             return int.TryParse(digits, out var n) ? n : 1;
         }
 
+        // ---------- Кнопки ----------
         private async void Load_Click(object sender, RoutedEventArgs e)
             => await LoadAsync();
 
@@ -418,6 +458,15 @@ namespace WPF
                 foreach (var r in _rows)
                 {
                     var date = _weekStart.AddDays(r.DayOfWeek - 1);
+                    if (date.Year < 1000)
+                    {
+                        Logger.Error($"Некорректная дата: {date:yyyy-MM-dd}");
+                        MessageBox.Show(
+                            $"Некорректная дата: {date:yyyy-MM-dd}. Выберите неделю в календаре.",
+                            "Ошибка даты", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+
                     var model = new Schedule
                     {
                         NumberPair = r.PairNumber,
@@ -447,23 +496,24 @@ namespace WPF
         private void ExportPdf_Click(object sender, RoutedEventArgs e)
         {
             var cells = new List<ScheduleCell>();
-            foreach (var sec in _sectors)
+            var pairNumbers = _sectors.Select(NumberOfPair).Distinct().OrderBy(n => n).ToList();
+
+            foreach (var pn in pairNumbers)
             {
-                int pairNumber = NumberOfPair(sec);
                 for (int d = 0; d < Days.Length; d++)
                 {
                     int dayOfWeek = d + 1;
                     var rows = _rows
-                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber)
+                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pn)
                         .OrderBy(r => r.GroupName).ToList();
                     if (rows.Count == 0) continue;
 
                     cells.Add(new ScheduleCell
                     {
-                        SectorId = sec.Id,
+                        PairNumber = pn,
                         DayName = Days[d],
                         GroupsText = string.Join(", ", rows.Select(r =>
-                            $"{r.GroupName} ({r.TeacherName}, ауд. {r.RoomNumber})"))
+                            $"{r.GroupName} ({r.TeacherName}, ауд. {r.RoomNumber}, сектор {r.SectorName})"))
                     });
                 }
             }
@@ -471,7 +521,7 @@ namespace WPF
             Logger.Info($"Экспорт расписания в PDF (ячеек: {cells.Count})");
             PdfExporter.ExportSchedule(
                 title: "Расписание занятий",
-                sectors: _sectors,
+                sectors: _allSectors,
                 cells: cells,
                 days: Days,
                 generatedAt: DateTime.Now);

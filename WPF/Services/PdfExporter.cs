@@ -9,6 +9,8 @@ namespace WPF.Services
 {
     public static class PdfExporter
     {
+        private const string FontFamily = "Lato";
+
         public static void Export(string title, string[] headers, List<string[]> rows)
         {
             var save = new SaveFileDialog
@@ -27,7 +29,7 @@ namespace WPF.Services
                     {
                         page.Size(PageSizes.A4.Landscape());
                         page.Margin(20);
-                        page.DefaultTextStyle(t => t.FontSize(9).FontFamily("Arial"));
+                        page.DefaultTextStyle(t => t.FontSize(9).FontFamily(FontFamily));
 
                         page.Header().Column(col =>
                         {
@@ -39,39 +41,28 @@ namespace WPF.Services
 
                         page.Content().PaddingTop(10).Table(table =>
                         {
-                            table.ColumnsDefinition(columns =>
+                            table.ColumnsDefinition(c =>
                             {
-                                foreach (var _ in headers) columns.RelativeColumn();
+                                foreach (var _ in headers) c.RelativeColumn();
                             });
 
-                            table.Header(header =>
+                            table.Header(h =>
                             {
-                                foreach (var h in headers)
-                                {
-                                    header.Cell()
-                                        .Background(Colors.Grey.Lighten2)
+                                foreach (var x in headers)
+                                    h.Cell().Background(Colors.Grey.Lighten2)
                                         .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(4).Text(h).Bold().FontSize(9);
-                                }
+                                        .Padding(4).Text(x).Bold().FontSize(9);
                             });
 
                             foreach (var row in rows)
-                            {
                                 foreach (var cell in row)
-                                {
-                                    table.Cell()
-                                        .Border(0.5f).BorderColor(Colors.Grey.Lighten2)
+                                    table.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
                                         .Padding(4).Text(cell ?? "").FontSize(8);
-                                }
-                            }
                         });
 
                         page.Footer().AlignCenter().Text(t =>
                         {
-                            t.Span("Стр. ");
-                            t.CurrentPageNumber();
-                            t.Span(" из ");
-                            t.TotalPages();
+                            t.Span("Стр. "); t.CurrentPageNumber(); t.Span(" из "); t.TotalPages();
                         });
                     });
                 }).GeneratePdf(save.FileName);
@@ -111,7 +102,7 @@ namespace WPF.Services
                     {
                         page.Size(PageSizes.A4.Landscape());
                         page.Margin(15);
-                        page.DefaultTextStyle(t => t.FontSize(9).FontFamily("Arial"));
+                        page.DefaultTextStyle(t => t.FontSize(9).FontFamily(FontFamily));
 
                         page.Header().Column(col =>
                         {
@@ -125,41 +116,59 @@ namespace WPF.Services
                         page.Content().PaddingTop(8).Column(root =>
                         {
                             root.Item().Text("Расписание звонков").FontSize(12).Bold().AlignCenter();
+
+                            var sectorNames = sectors
+                                .Select(s => s.SectorName)
+                                .Where(n => !string.IsNullOrWhiteSpace(n))
+                                .Distinct()
+                                .ToList();
+
+                            var pairNumbers = sectors
+                                .Select(NumberOfPair)
+                                .Distinct()
+                                .OrderBy(n => n)
+                                .ToList();
+
                             root.Item().PaddingTop(4).Table(t =>
                             {
                                 t.ColumnsDefinition(c =>
                                 {
                                     c.RelativeColumn(1);
-                                    c.RelativeColumn(1);
-                                    c.RelativeColumn(1);
+                                    foreach (var _ in sectorNames) c.RelativeColumn(1);
                                 });
 
                                 t.Header(h =>
                                 {
                                     h.Cell().Background(Colors.Grey.Lighten2)
                                         .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(3).Text("№ пары").Bold().FontSize(9);
-                                    h.Cell().Background(Colors.Grey.Lighten2)
-                                        .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(3).Text("Начало").Bold().FontSize(9);
-                                    h.Cell().Background(Colors.Grey.Lighten2)
-                                        .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(3).Text("Конец").Bold().FontSize(9);
+                                        .Padding(3).Text("Пара").Bold().FontSize(9);
+                                    foreach (var sn in sectorNames)
+                                        h.Cell().Background(Colors.Grey.Lighten2)
+                                            .Border(0.5f).BorderColor(Colors.Grey.Medium)
+                                            .Padding(3).Text(sn).Bold().FontSize(9);
                                 });
 
-                                foreach (var s in sectors.OrderBy(x => x.StartTime))
+                                foreach (var pn in pairNumbers)
                                 {
                                     t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                        .Padding(3).Text(s.Name).FontSize(9);
-                                    t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                        .Padding(3).Text(s.StartTime.ToString(@"hh\:mm")).FontSize(9);
-                                    t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                        .Padding(3).Text(s.EndTime.ToString(@"hh\:mm")).FontSize(9);
+                                        .Padding(3).Text($"{pn} пара").FontSize(9);
+
+                                    foreach (var sn in sectorNames)
+                                    {
+                                        var sec = sectors.FirstOrDefault(s =>
+                                            s.SectorName == sn && NumberOfPair(s) == pn);
+                                        var text = sec != null
+                                            ? $"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}"
+                                            : "";
+                                        t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
+                                            .Padding(3).Text(text).FontSize(9);
+                                    }
                                 }
                             });
 
                             root.Item().PaddingTop(10).LineHorizontal(1);
 
+                            // --- 2. Расписание занятий (Пара × День) ---
                             root.Item().PaddingTop(6).Text("Расписание занятий").FontSize(12).Bold().AlignCenter();
 
                             root.Item().PaddingTop(4).Table(t =>
@@ -174,26 +183,30 @@ namespace WPF.Services
                                 {
                                     h.Cell().Background(Colors.Grey.Lighten2)
                                         .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(3).Text("№").Bold().FontSize(9);
+                                        .Padding(3).Text("Пара").Bold().FontSize(9);
                                     foreach (var d in days)
                                         h.Cell().Background(Colors.Grey.Lighten2)
                                             .Border(0.5f).BorderColor(Colors.Grey.Medium)
                                             .Padding(3).Text(d).Bold().FontSize(9);
                                 });
 
-                                foreach (var sec in sectors.OrderBy(x => x.StartTime))
+                                foreach (var pn in pairNumbers)
                                 {
+                                    var anySector = sectors.FirstOrDefault(s => NumberOfPair(s) == pn);
                                     t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
                                         .Padding(3).Column(col =>
                                         {
-                                            col.Item().Text(sec.Name).Bold().FontSize(8);
-                                            col.Item().Text($"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}").FontSize(7);
+                                            col.Item().Text($"{pn} пара").Bold().FontSize(8);
+                                            if (anySector != null)
+                                                col.Item().Text(
+                                                    $"{anySector.StartTime:hh\\:mm}–{anySector.EndTime:hh\\:mm}")
+                                                    .FontSize(7);
                                         });
 
                                     foreach (var d in days)
                                     {
                                         var cell = cells.FirstOrDefault(c =>
-                                            c.SectorId == sec.Id && c.DayName == d);
+                                            c.PairNumber == pn && c.DayName == d);
                                         t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
                                             .Padding(3).Text(cell != null ? cell.GroupsText : "").FontSize(7);
                                     }
@@ -219,11 +232,17 @@ namespace WPF.Services
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+
+        private static int NumberOfPair(Sectors sec)
+        {
+            var digits = new string(sec.Name.Where(char.IsDigit).ToArray());
+            return int.TryParse(digits, out var n) ? n : 1;
+        }
     }
 
     public class ScheduleCell
     {
-        public int SectorId { get; set; }
+        public int PairNumber { get; set; }
         public string DayName { get; set; } = "";
         public string GroupsText { get; set; } = "";
     }

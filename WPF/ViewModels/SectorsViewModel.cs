@@ -16,6 +16,7 @@ namespace WPF.ViewModels
         public ICollectionView View { get; }
 
         [ObservableProperty] private Sectors? selected;
+        [ObservableProperty] private string sectorName = "А";
         [ObservableProperty] private string name = "";
         [ObservableProperty] private TimeSpan startTime = new(8, 30, 0);
         [ObservableProperty] private TimeSpan endTime = new(10, 0, 0);
@@ -35,6 +36,7 @@ namespace WPF.ViewModels
         partial void OnSelectedChanged(Sectors? value)
         {
             if (value == null) return;
+            SectorName = value.SectorName;
             Name = value.Name;
             StartTime = value.StartTime;
             EndTime = value.EndTime;
@@ -47,7 +49,8 @@ namespace WPF.ViewModels
             if (string.IsNullOrWhiteSpace(SearchText)) return true;
             if (obj is not Sectors s) return false;
             var q = SearchText.Trim().ToLower();
-            return (s.Name ?? "").ToLower().Contains(q);
+            return (s.Name ?? "").ToLower().Contains(q)
+                || (s.SectorName ?? "").ToLower().Contains(q);
         }
 
         public async Task LoadAsync()
@@ -74,6 +77,7 @@ namespace WPF.ViewModels
             {
                 if (IsEditMode && Selected != null)
                 {
+                    Selected.SectorName = SectorName;
                     Selected.Name = Name;
                     Selected.StartTime = StartTime;
                     Selected.EndTime = EndTime;
@@ -84,6 +88,7 @@ namespace WPF.ViewModels
                 {
                     var created = await _api.CreateSectorAsync(new Sectors
                     {
+                        SectorName = SectorName,
                         Name = Name,
                         StartTime = StartTime,
                         EndTime = EndTime
@@ -104,6 +109,7 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
+            SectorName = "А";
             Name = ""; StartTime = new(8, 30, 0); EndTime = new(10, 0, 0);
             IsEditMode = false; FormTitle = "Новый сектор";
         }

@@ -12,5 +12,6 @@ namespace Share.Models
         public string Name { get; set; }
         public TimeSpan StartTime { get; set; }
         public TimeSpan EndTime { get; set; }
+        public string SectorName { get; set; } = string.Empty;
     }
 }

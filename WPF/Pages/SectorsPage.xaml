@@ -14,8 +14,17 @@
                 <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="13"
                            Foreground="#0D47A1" Margin="0,0,0,6"/>
                 <WrapPanel Orientation="Horizontal">
+                    <TextBlock Text="Сектор:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox Width="110" Margin="0,0,12,4"
+                              SelectedValue="{Binding SectorName}" SelectedValuePath="Content">
+                        <ComboBoxItem Content="А"/>
+                        <ComboBoxItem Content="Б"/>
+                        <ComboBoxItem Content="В"/>
+                        <ComboBoxItem Content="Суббота"/>
+                        <ComboBoxItem Content="Пара-час"/>
+                    </ComboBox>
                     <TextBlock Text="Название:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="160" Margin="0,0,12,4" Text="{Binding Name}"/>
+                    <TextBox Width="140" Margin="0,0,12,4" Text="{Binding Name}"/>
                     <TextBlock Text="Начало (чч:мм):" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="80" Margin="0,0,12,4" Text="{Binding StartTime, StringFormat=hh\\:mm}"/>
                     <TextBlock Text="Конец (чч:мм):" VerticalAlignment="Center" Margin="0,0,4,0"/>
@@ -40,6 +49,7 @@
                   GridLinesVisibility="Horizontal" RowHeight="24">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Id" Binding="{Binding Id}" Width="60"/>
+                <DataGridTextColumn Header="Сектор" Binding="{Binding SectorName}" Width="100"/>
                 <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn Header="Начало" Binding="{Binding StartTime}" Width="120"/>
                 <DataGridTextColumn Header="Конец" Binding="{Binding EndTime}" Width="120"/>
