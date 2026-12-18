@@ -162,7 +162,7 @@ namespace RestAPI.Services
             /// <summary>
             /// Идентификатор сотрудника во внешней системе.
             /// </summary>
-            [JsonPropertyName("id")]
+            [JsonPropertyName("employeeId")]
             public int Id { get; set; }
 
             /// <summary>
