@@ -1,0 +1,208 @@
+
+/* Общие настройки */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+
+    background-color: #0b0e14;
+
+    background-image:
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(59, 130, 246, 0.18),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 25%,
+            rgba(139, 92, 246, 0.14),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 50% 100%,
+            rgba(14, 165, 233, 0.10),
+            transparent 45%
+        );
+
+    background-size: auto, auto, auto;
+    background-attachment: fixed;
+
+    color: #e5e7eb;
+    min-height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+}
+
+/* Общий контейнер */
+
+.container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 30px;
+}
+
+/* Шапка */
+
+.header {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background-color: rgba(11, 14, 20, 0.45);
+}
+
+.header-content {
+    min-height: 80px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: bold;
+    text-decoration: none;
+    letter-spacing: -0.5px;
+}
+
+.logo span {
+    color: #60a5fa;
+}
+
+.header-label {
+    color: #94a3b8;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Основная часть */
+
+.main {
+    flex: 1;
+
+    display: flex;
+    align-items: center;
+
+    padding: 80px 0;
+}
+
+.hero {
+    max-width: 750px;
+}
+
+.hero-label {
+    display: inline-block;
+
+    color: #93c5fd;
+    background-color: rgba(59, 130, 246, 0.10);
+
+    border: 1px solid rgba(96, 165, 250, 0.2);
+    border-radius: 30px;
+
+    padding: 9px 16px;
+    margin-bottom: 28px;
+
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+.hero h1 {
+    color: #ffffff;
+    font-size: 64px;
+    font-weight: 700;
+
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+}
+
+.hero-description {
+    max-width: 650px;
+
+    color: #a1a1aa;
+    font-size: 18px;
+    line-height: 1.7;
+}
+
+/* Карточка статуса */
+
+.status-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    width: fit-content;
+
+    margin-top: 45px;
+    padding: 18px 24px;
+
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+
+.status-indicator {
+    width: 10px;
+    height: 10px;
+
+    background-color: #60a5fa;
+    border-radius: 50%;
+}
+
+.status-info h3 {
+    color: #e5e7eb;
+    font-size: 15px;
+    margin-bottom: 5px;
+}
+
+.status-info p {
+    color: #71717a;
+    font-size: 13px;
+}
+
+/* Подвал */
+
+.footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.footer-content {
+    min-height: 75px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    color: #71717a;
+    font-size: 13px;
+}
+
+/* Адаптация под небольшие экраны */
+
+@media (max-width: 600px) {
+    .container {
+        padding: 0 20px;
+    }
+
+    .hero h1 {
+        font-size: 42px;
+    }
+
+    .hero-description {
+        font-size: 16px;
+    }
+
+    .footer-content {
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 20px 0;
+    }
+}

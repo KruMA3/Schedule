@@ -79,12 +79,14 @@ namespace RestAPI
                 }
 
                 app.UseHttpsRedirection();
+
+                app.UseDefaultFiles();
+                app.UseStaticFiles();
+
                 app.UseRouting();
                 app.UseAuthorization();
 
-                app.MapStaticAssets();
                 app.MapControllers();
-                app.MapRazorPages().WithStaticAssets();
 
                 app.Run();
             }
