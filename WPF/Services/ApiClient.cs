@@ -171,7 +171,6 @@ namespace WPF.Services
             => SendVoidAsync(() => _http.DeleteAsync($"api/Schedule/{id}"),
                 $"DELETE api/Schedule/{id}");
 
-        // ---------- Substitution ----------
         public Task<List<Substitution>?> GetSubstitutionsAsync()
             => SendAsync(() => _http.GetFromJsonAsync<List<Substitution>>("api/Substitution", JsonOptions),
                 "GET api/Substitution");

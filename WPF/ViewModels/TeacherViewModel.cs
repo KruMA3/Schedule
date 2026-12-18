@@ -19,9 +19,7 @@ namespace WPF.ViewModels
         [ObservableProperty] private string firstName = "";
         [ObservableProperty] private string middleName = "";
         [ObservableProperty] private string lastName = "";
-        [ObservableProperty] private string email = "";
         [ObservableProperty] private int roleId = 1;
-        [ObservableProperty] private string password = "";
         [ObservableProperty] private string searchText = "";
         [ObservableProperty] private bool isEditMode;
         [ObservableProperty] private string formTitle = "Новый преподаватель";
@@ -41,9 +39,7 @@ namespace WPF.ViewModels
             FirstName = value.FirstName;
             MiddleName = value.MiddleName;
             LastName = value.LastName;
-            Email = value.Email;
             RoleId = value.RoleId;
-            Password = "";
             IsEditMode = true;
             FormTitle = $"Редактирование преподавателя #{value.Id}";
         }
@@ -55,8 +51,7 @@ namespace WPF.ViewModels
             var q = SearchText.Trim().ToLower();
             return (t.LastName ?? "").ToLower().Contains(q)
                 || (t.FirstName ?? "").ToLower().Contains(q)
-                || (t.MiddleName ?? "").ToLower().Contains(q)
-                || (t.Email ?? "").ToLower().Contains(q);
+                || (t.MiddleName ?? "").ToLower().Contains(q);
         }
 
         public async Task LoadAsync()
@@ -86,9 +81,7 @@ namespace WPF.ViewModels
                     Selected.FirstName = FirstName;
                     Selected.MiddleName = MiddleName;
                     Selected.LastName = LastName;
-                    Selected.Email = Email;
                     Selected.RoleId = RoleId;
-                    Selected.Password = Password;
                     await _api.UpdateTeacherAsync(Selected.Id, Selected);
                     Logger.Info($"Преподаватель обновлён: Id={Selected.Id}");
                 }
@@ -99,9 +92,7 @@ namespace WPF.ViewModels
                         FirstName = FirstName,
                         MiddleName = MiddleName,
                         LastName = LastName,
-                        Email = Email,
-                        RoleId = RoleId,
-                        Password = Password
+                        RoleId = RoleId
                     });
                     if (created != null) Items.Add(created);
                     Logger.Info($"Преподаватель создан: Id={created?.Id}");
@@ -119,8 +110,8 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
-            FirstName = ""; MiddleName = ""; LastName = ""; Email = "";
-            RoleId = 1; Password = "";
+            FirstName = ""; MiddleName = ""; LastName = "";
+            RoleId = 1;
             IsEditMode = false; FormTitle = "Новый преподаватель";
         }
 
