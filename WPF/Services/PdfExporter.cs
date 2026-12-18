@@ -1,9 +1,8 @@
-﻿using Microsoft.Win32;
+﻿using System.Windows;
+using Microsoft.Win32;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 using Share.Models;
-using System.Windows;
 
 namespace WPF.Services
 {
