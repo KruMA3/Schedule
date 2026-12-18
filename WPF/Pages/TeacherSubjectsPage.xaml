@@ -36,7 +36,12 @@
         <Border Grid.Row="1" Style="{StaticResource Card}">
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <TextBox Width="260" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBox Width="220" Margin="0,0,12,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="Группа:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox Width="160" DisplayMemberPath="Name" SelectedValuePath="Id"
+                          ItemsSource="{Binding Groups}"
+                          SelectedItem="{Binding SelectedGroupFilter}"/>
             </WrapPanel>
         </Border>
 
