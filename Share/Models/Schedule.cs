@@ -1,5 +1,6 @@
 ﻿using Share.Enum;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
@@ -53,12 +54,14 @@ namespace Share.Models
         /// <summary>
         /// Связанные аудитории.
         /// </summary>
+        [JsonIgnore]
         public ICollection<ScheduleRooms> ScheduleRooms { get; set; }
             = new List<ScheduleRooms>();
 
         /// <summary>
         /// Связанные преподаватели и дисциплины.
         /// </summary>
+        [JsonIgnore]
         public ICollection<ScheduleTeachers> ScheduleTeachers { get; set; }
             = new List<ScheduleTeachers>();
     }
