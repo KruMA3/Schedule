@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
 using Share.Models;
 
@@ -18,7 +17,7 @@ namespace RestAPI.Services
         }
 
         /// <summary>
-        /// Получает список всех назначений преподавателей.
+        /// Получает список всех назначений преподавателей (порядок — по Id).
         /// </summary>
         public async Task<List<TeacherSubjects>> GetAllAsync()
         {
@@ -27,6 +26,7 @@ namespace RestAPI.Services
                 .Include(ts => ts.Teacher)
                 .Include(ts => ts.Disciplines)
                 .Include(ts => ts.Group)
+                .OrderBy(ts => ts.Id)
                 .ToListAsync();
         }
 
@@ -44,7 +44,7 @@ namespace RestAPI.Services
         }
 
         /// <summary>
-        /// Получает все назначения конкретного преподавателя.
+        /// Получает все назначения конкретного преподавателя (порядок — по Id).
         /// </summary>
         public async Task<List<TeacherSubjects>> GetByTeacherIdAsync(int teacherId)
         {
@@ -54,6 +54,22 @@ namespace RestAPI.Services
                 .Include(ts => ts.Disciplines)
                 .Include(ts => ts.Group)
                 .Where(ts => ts.TeacherId == teacherId)
+                .OrderBy(ts => ts.Id)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Получает все назначения конкретной группы (порядок — по Id).
+        /// </summary>
+        public async Task<List<TeacherSubjects>> GetByGroupIdAsync(int groupId)
+        {
+            return await _context.TeacherSubjects
+                .AsNoTracking()
+                .Include(ts => ts.Teacher)
+                .Include(ts => ts.Disciplines)
+                .Include(ts => ts.Group)
+                .Where(ts => ts.GroupId == groupId)
+                .OrderBy(ts => ts.Id)
                 .ToListAsync();
         }
 

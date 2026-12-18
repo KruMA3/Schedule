@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
 using Share.Models;
 using System.Net.Http.Json;
@@ -22,9 +21,6 @@ namespace RestAPI.Services
         // Локальный идентификатор роли "Преподаватель".
         private const int TeacherRoleId = 3;
 
-        /// <summary>
-        /// Инициализирует сервис преподавателей.
-        /// </summary>
         public TeacherService(
             ScheduleDbContext context,
             HttpClient httpClient,
@@ -36,22 +32,20 @@ namespace RestAPI.Services
         }
 
         /// <summary>
-        /// Получает список всех преподавателей.
+        /// Получает список всех преподавателей (порядок — по Id).
         /// </summary>
-        /// <returns>Список преподавателей.</returns>
         public async Task<List<Teacher>> GetAllAsync()
         {
             return await _context.Teacher
                 .AsNoTracking()
                 .Include(t => t.Role)
+                .OrderBy(t => t.Id)
                 .ToListAsync();
         }
 
         /// <summary>
         /// Получает преподавателя по локальному идентификатору.
         /// </summary>
-        /// <param name="id">Локальный идентификатор преподавателя.</param>
-        /// <returns>Преподаватель или null, если он не найден.</returns>
         public async Task<Teacher?> GetByIdAsync(int id)
         {
             return await _context.Teacher
@@ -64,7 +58,6 @@ namespace RestAPI.Services
         /// Синхронизирует преподавателей с внешней системой.
         /// Добавляет новых преподавателей и обновляет существующих.
         /// </summary>
-        /// <returns>Результат синхронизации.</returns>
         public async Task<TeacherSyncResult> SynchronizeAsync()
         {
             var employees = await _httpClient
@@ -76,9 +69,9 @@ namespace RestAPI.Services
                     "Внешний API вернул пустой ответ.");
             }
 
-            var externalTeachers = employees
-                .Where(e => e.Position == "Преподаватель")
-                .ToList();
+            // Берём всех сотрудников (если нужны только «Преподаватель» —
+            // раскомментируйте Where ниже).
+            var externalTeachers = employees.ToList();
 
             int added = 0;
             int updated = 0;
@@ -139,7 +132,6 @@ namespace RestAPI.Services
                 }
             }
 
-            // Сохраняем все изменения в БД.
             await _context.SaveChangesAsync();
 
             _logger.LogInformation(
@@ -159,21 +151,13 @@ namespace RestAPI.Services
         /// </summary>
         private class ExternalEmployee
         {
-            /// <summary>
-            /// Идентификатор сотрудника во внешней системе.
-            /// </summary>
             [JsonPropertyName("employeeId")]
             public int Id { get; set; }
 
-            /// <summary>
-            /// Полное имя сотрудника.
-            /// </summary>
-            [JsonPropertyName("fullname")]
+            // Внешний API отдаёт "fullName" (camelCase).
+            [JsonPropertyName("fullName")]
             public string FullName { get; set; } = string.Empty;
 
-            /// <summary>
-            /// Должность сотрудника.
-            /// </summary>
             [JsonPropertyName("position")]
             public string Position { get; set; } = string.Empty;
         }
@@ -184,19 +168,8 @@ namespace RestAPI.Services
     /// </summary>
     public class TeacherSyncResult
     {
-        /// <summary>
-        /// Количество добавленных преподавателей.
-        /// </summary>
         public int Added { get; set; }
-
-        /// <summary>
-        /// Количество обновлённых преподавателей.
-        /// </summary>
         public int Updated { get; set; }
-
-        /// <summary>
-        /// Количество пропущенных записей.
-        /// </summary>
         public int Skipped { get; set; }
     }
 }
