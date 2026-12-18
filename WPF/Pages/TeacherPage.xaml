@@ -20,12 +20,8 @@
                     <TextBox Width="120" Margin="0,0,12,4" Text="{Binding FirstName}"/>
                     <TextBlock Text="Отчество:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="120" Margin="0,0,12,4" Text="{Binding MiddleName}"/>
-                    <TextBlock Text="Email:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="180" Margin="0,0,12,4" Text="{Binding Email}"/>
                     <TextBlock Text="RoleId:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="60" Margin="0,0,12,4" Text="{Binding RoleId}"/>
-                    <TextBlock Text="Пароль:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="120" Margin="0,0,12,4" Text="{Binding Password}"/>
                     <Button Content="Добавить" Style="{StaticResource BtnAdd}" Command="{Binding SaveCommand}"/>
                     <Button Content="Сброс" Style="{StaticResource BtnBlue}" Command="{Binding ResetCommand}"/>
                     <Button Content="Удалить" Style="{StaticResource BtnDelete}" Command="{Binding DeleteCommand}"/>
@@ -49,7 +45,6 @@
                 <DataGridTextColumn Header="Фамилия" Binding="{Binding LastName}" Width="130"/>
                 <DataGridTextColumn Header="Имя" Binding="{Binding FirstName}" Width="120"/>
                 <DataGridTextColumn Header="Отчество" Binding="{Binding MiddleName}" Width="130"/>
-                <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="180"/>
                 <DataGridTextColumn Header="RoleId" Binding="{Binding RoleId}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>

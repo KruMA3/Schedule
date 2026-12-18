@@ -85,7 +85,6 @@ namespace WPF
             }
         }
 
-        // ---------- Загрузка ----------
         private async Task LoadAsync()
         {
             try
