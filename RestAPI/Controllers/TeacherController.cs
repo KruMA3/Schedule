@@ -1,181 +1,72 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MySqlConnector;
 using RestAPI.Services;
-using Share.Models;
 
 namespace RestAPI.Controllers
 {
     /// <summary>
-    /// Контроллер для работы с преподавателями.
+    /// Контроллер для получения и синхронизации преподавателей.
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
     [Produces("application/json")]
     public class TeacherController : ControllerBase
     {
-        private readonly TeacherService _service;
+        private readonly TeacherService _teacherService;
         private readonly ILogger<TeacherController> _logger;
 
+        /// <summary>
+        /// Инициализирует контроллер преподавателей.
+        /// </summary>
         public TeacherController(
             TeacherService teacherService,
             ILogger<TeacherController> logger)
         {
-            _service = teacherService;
+            _teacherService = teacherService;
             _logger = logger;
         }
 
         /// <summary>
         /// Получает список всех преподавателей.
         /// </summary>
+        /// <returns>Список преподавателей.</returns>
         [HttpGet]
-        [ProducesResponseType(typeof(IEnumerable<Teacher>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<IEnumerable<Teacher>>> GetAll()
+        public async Task<IActionResult> GetAll()
         {
             try
             {
-                var teachers = await _service.GetAllAsync();
-
-                foreach (var teacher in teachers)
-                    teacher.Password = string.Empty;
-
+                var teachers = await _teacherService.GetAllAsync();
                 return Ok(teachers);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Ошибка при получении списка преподавателей.");
+                _logger.LogError(ex,
+                    "Ошибка при получении списка преподавателей.");
 
-                return StatusCode(500, new
-                {
-                    message = "Произошла ошибка на сервере."
-                });
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new { message = "Не удалось получить список преподавателей." });
             }
         }
 
         /// <summary>
-        /// Получает преподавателя по идентификатору.
+        /// Получает преподавателя по локальному идентификатору.
         /// </summary>
+        /// <param name="id">Локальный идентификатор преподавателя.</param>
+        /// <returns>Данные преподавателя.</returns>
         [HttpGet("{id:int}")]
-        [ProducesResponseType(typeof(Teacher), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<Teacher>> GetById(int id)
+        public async Task<IActionResult> GetById(int id)
         {
             try
             {
-                var teacher = await _service.GetByIdAsync(id);
+                var teacher = await _teacherService.GetByIdAsync(id);
 
                 if (teacher == null)
-                    return NotFound(new
-                    {
-                        message = $"Преподаватель с идентификатором {id} не найден."
-                    });
-
-                teacher.Password = string.Empty;
-
-                return Ok(teacher);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Ошибка при получении преподавателя с идентификатором {Id}.",
-                    id);
-
-                return StatusCode(500, new
-                {
-                    message = "Произошла ошибка на сервере."
-                });
-            }
-        }
-
-        /// <summary>
-        /// Создаёт нового преподавателя.
-        /// </summary>
-        [HttpPost]
-        [ProducesResponseType(typeof(Teacher), StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status409Conflict)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Create([FromBody] Teacher model)
-        {
-            try
-            {
-                var teacher = await _service.CreateAsync(model);
-
-                teacher.Password = string.Empty;
-
-                return CreatedAtAction(
-                    nameof(GetById),
-                    new { id = teacher.Id },
-                    teacher);
-            }
-            catch (DbUpdateException ex) when (
-                ex.InnerException is MySqlException mysqlEx &&
-                mysqlEx.Number == 1062)
-            {
-                _logger.LogWarning(
-                    ex,
-                    "Попытка создания преподавателя с дублирующимися данными.");
-
-                return Conflict(new
-                {
-                    message = "Преподаватель с такими данными уже существует."
-                });
-            }
-            catch (DbUpdateException ex)
-            {
-                _logger.LogError(
-                    ex,
-                    "Ошибка базы данных при создании преподавателя.");
-
-                return StatusCode(500, new
-                {
-                    message = "Не удалось сохранить преподавателя в базе данных."
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Ошибка при создании преподавателя.");
-
-                return StatusCode(500, new
-                {
-                    message = "Не удалось создать преподавателя."
-                });
-            }
-        }
-
-        /// <summary>
-        /// Обновляет данные существующего преподавателя.
-        /// </summary>
-        /// <param name="id">Идентификатор преподавателя.</param>
-        /// <param name="model">Новые данные преподавателя.</param>
-        /// <response code="204">Данные успешно обновлены.</response>
-        /// <response code="400">Переданы некорректные данные или ID не совпадает с ID модели.</response>
-        /// <response code="404">Преподаватель не найден.</response>
-        /// <response code="500">Внутренняя ошибка сервера.</response>
-        [HttpPut("{id:int}")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Update(int id, [FromBody] Teacher model)
-        {
-            if (id != model.Id)
-            {
-                return BadRequest(new
-                {
-                    message = "ID в адресе запроса не совпадает с ID преподавателя."
-                });
-            }
-
-            try
-            {
-                var updated = await _service.UpdateAsync(id, model);
-
-                if (!updated)
                 {
                     return NotFound(new
                     {
@@ -183,57 +74,58 @@ namespace RestAPI.Controllers
                     });
                 }
 
-                return NoContent();
+                return Ok(teacher);
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Ошибка при обновлении преподавателя с ID {TeacherId}.",
-                    id);
+                _logger.LogError(ex,
+                    "Ошибка при получении преподавателя с ID {Id}.", id);
 
-                return StatusCode(500, new
-                {
-                    message = "Не удалось обновить данные преподавателя. Попробуйте позже."
-                });
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new { message = "Не удалось получить преподавателя." });
             }
         }
 
         /// <summary>
-        /// Удаляет преподавателя.
+        /// Запускает синхронизацию преподавателей с внешней системой.
         /// </summary>
-        [HttpDelete("{id:int}")]
+        /// <returns>Количество добавленных, обновлённых и пропущенных записей.</returns>
+        [HttpPost("synchronize")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status502BadGateway)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Synchronize()
         {
             try
             {
-                var result = await _service.DeleteAsync(id);
-
-                if (!result)
-                    return NotFound(new
-                    {
-                        message = "Преподаватель не найден."
-                    });
+                var result = await _teacherService.SynchronizeAsync();
 
                 return Ok(new
                 {
-                    message = "Преподаватель успешно удалён."
+                    message = "Синхронизация преподавателей успешно завершена.",
+                    added = result.Added,
+                    updated = result.Updated,
+                    skipped = result.Skipped
                 });
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex,
+                    "Ошибка при обращении к внешнему API сотрудников.");
+
+                return StatusCode(
+                    StatusCodes.Status502BadGateway,
+                    new { message = "Не удалось получить данные из внешней системы." });
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Ошибка при удалении преподавателя с ID {Id}.",
-                    id);
+                _logger.LogError(ex,
+                    "Ошибка при синхронизации преподавателей.");
 
-                return StatusCode(500, new
-                {
-                    message = "Не удалось удалить преподавателя."
-                });
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new { message = "Не удалось выполнить синхронизацию преподавателей." });
             }
         }
     }

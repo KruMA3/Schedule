@@ -32,16 +32,16 @@ namespace RestAPI
                         connectionString,
                         new MySqlServerVersion(new Version(8, 0, 30))));
 
-                builder.Services.AddScoped<DisciplinesService>();
-                builder.Services.AddScoped<GroupService>();
-                builder.Services.AddScoped<RoomsService>();
-                builder.Services.AddScoped<ScheduleService>();
-                builder.Services.AddScoped<SubstitutionService>();
-                builder.Services.AddScoped<TeacherService>();
-                builder.Services.AddScoped<TypeRoomsService>();
-                builder.Services.AddScoped<SectorsService>();
-                builder.Services.AddScoped<RolesService>();
-                builder.Services.AddScoped<TeacherSubjectsService>();
+            builder.Services.AddScoped<DisciplinesService>();
+            builder.Services.AddScoped<GroupService>();
+            builder.Services.AddScoped<RoomsService>();
+            builder.Services.AddScoped<ScheduleService>();
+            builder.Services.AddScoped<SubstitutionService>();
+            builder.Services.AddScoped<TeacherService>();
+            builder.Services.AddScoped<TypeRoomsService>();
+            builder.Services.AddScoped<SectorsService>();
+            builder.Services.AddScoped<RolesService>();
+            builder.Services.AddScoped<TeacherSubjectsService>();
 
                 builder.Services.AddControllers().AddJsonOptions(o =>
                 {
