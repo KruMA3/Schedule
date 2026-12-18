@@ -26,9 +26,9 @@ namespace Share.Models
         public int AcademicTerm { get; set; }
 
         /// <summary>
-        /// Тип распределения занятия по группе.
+        /// Тип распределения групп.
         /// </summary>
-        public PairType PairType { get; set; }
+        public GroupScope GroupScope { get; set; }
 
         /// <summary>
         /// День недели (от 1 до 7).
@@ -45,6 +45,11 @@ namespace Share.Models
         /// Дата замены.
         /// </summary>
         public DateTime Date { get; set; }
+        /// <summary>
+        /// Тип пары.
+        /// </summary>
+        public PairType PairType { get; set; }
+
 
         /// <summary>
         /// Связанные аудитории.

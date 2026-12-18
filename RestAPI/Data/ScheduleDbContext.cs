@@ -38,6 +38,10 @@ namespace RestAPI.Data
                 .Property(s => s.TypeWeek)
                 .HasConversion<string>();
 
+            modelBuilder.Entity<Schedule>()
+                 .Property(s => s.GroupScope)
+                 .HasConversion<string>();
+            
             modelBuilder.Entity<Substitution>()
                 .Property(s => s.PairType)
                 .HasConversion<string>();
@@ -45,6 +49,11 @@ namespace RestAPI.Data
             modelBuilder.Entity<Substitution>()
                 .Property(s => s.TypeWeek)
                 .HasConversion<string>();
+
+            modelBuilder.Entity<Substitution>()
+                 .Property(s => s.GroupScope)
+                 .HasConversion<string>();
+
             modelBuilder.Entity<Sectors>()
                 .Property(s => s.SectorName)
                 .HasColumnName("SectorName")

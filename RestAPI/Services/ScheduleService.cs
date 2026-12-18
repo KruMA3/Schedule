@@ -55,10 +55,11 @@ namespace RestAPI.Services
             {
                 NumberPair = model.NumberPair,
                 AcademicTerm = model.AcademicTerm,
-                PairType = model.PairType,
+                GroupScope = model.GroupScope,
                 DayOfWeek = model.DayOfWeek,
                 TypeWeek = model.TypeWeek,
-                Date = model.Date
+                Date = model.Date,
+                PairType = model.PairType
             };
 
             foreach (var room in model.ScheduleRooms)
@@ -99,10 +100,12 @@ namespace RestAPI.Services
 
             item.NumberPair = model.NumberPair;
             item.AcademicTerm = model.AcademicTerm;
-            item.PairType = model.PairType;
+            item.GroupScope = model.GroupScope;
             item.DayOfWeek = model.DayOfWeek;
             item.TypeWeek = model.TypeWeek;
             item.Date = model.Date;
+            item.PairType = model.PairType;
+
 
             _context.ScheduleRooms.RemoveRange(item.ScheduleRooms);
             item.ScheduleRooms.Clear();
