@@ -31,6 +31,10 @@ namespace WPF
 
         private DateTime _weekStart = DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek + 1);
 
+        private bool _isSubstitutionMode = false;
+
+        private readonly Dictionary<int, bool> _courseExpanded = new();
+
         public class ScheduleRow
         {
             public int DayOfWeek { get; set; }
@@ -47,6 +51,11 @@ namespace WPF
             public string RoomNumber { get; set; } = "";
             public int RoomCountPlace { get; set; }
             public int GroupCount { get; set; }
+
+            public GroupScope GroupScope { get; set; } = GroupScope.WholeGroup;
+            public TypeWeek TypeWeek { get; set; } = TypeWeek.EveryWeek;
+            public PairType PairType { get; set; } = PairType.PracticeTime;
+            public bool IsSubstitution { get; set; } = false;
         }
 
         public class TsDisplay
@@ -72,7 +81,14 @@ namespace WPF
             InitializeComponent();
             _api = api;
             WeekStartPicker.SelectedDate = _weekStart;
-            Loaded += async (_, _) => await LoadAsync();
+
+            Loaded += async (_, _) =>
+            {
+                _isSubstitutionMode = false;
+                Title = "Составление расписания — неделя";
+                _courseExpanded.Clear();
+                await LoadAsync();
+            };
         }
 
         private void WeekStartPicker_Changed(object sender, SelectionChangedEventArgs e)
@@ -82,6 +98,20 @@ namespace WPF
                 int diff = ((int)d.DayOfWeek == 0) ? -6 : (1 - (int)d.DayOfWeek);
                 _weekStart = d.AddDays(diff);
             }
+        }
+
+        private void Mode_Changed(object sender, RoutedEventArgs e)
+        {
+            if (ModeSubstitutionRadio == null || !IsLoaded)
+                return;
+
+            _isSubstitutionMode = ModeSubstitutionRadio.IsChecked == true;
+            Title = _isSubstitutionMode
+                ? "Составление расписания — ЗАМЕНЫ (неделя)"
+                : "Составление расписания — неделя";
+
+            Logger.Info($"Режим конструктора: {(_isSubstitutionMode ? "Замена" : "Расписание")}");
+            Build();
         }
 
         private async Task LoadAsync()
@@ -97,7 +127,9 @@ namespace WPF
                 _teachers = await _api.GetTeachersAsync() ?? new();
                 _disciplines = await _api.GetDisciplinesAsync() ?? new();
 
+                _rows.Clear();
                 Build();
+
                 Logger.Info($"Конструктор загружен: групп={_groups.Count}, секторов={_allSectors.Count}, " +
                             $"связок={_teacherSubjects.Count}, аудиторий={_rooms.Count}");
             }
@@ -112,23 +144,31 @@ namespace WPF
         private void Build()
         {
             RootPanel.Children.Clear();
-            _rows.Clear();
 
             var courses = _groups
                 .GroupBy(g => g.Year)
                 .OrderBy(grp => grp.Key)
                 .ToList();
 
+            if (courses.Count == 0) return;
+
             foreach (var course in courses)
             {
+                var isExpanded = _courseExpanded.TryGetValue(course.Key, out var exp)
+                    ? exp
+                    : course.Key == courses.First().Key;
+
                 var expander = new Expander
                 {
                     Header = $"{course.Key} курс  ({course.Count()} групп)",
-                    IsExpanded = course.Key == courses.First().Key,
+                    IsExpanded = isExpanded,
                     Margin = new Thickness(0, 0, 0, 8),
                     Background = Brushes.White,
                     Padding = new Thickness(4)
                 };
+
+                expander.Expanded += (_, _) => _courseExpanded[course.Key] = true;
+                expander.Collapsed += (_, _) => _courseExpanded[course.Key] = false;
 
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
@@ -224,7 +264,8 @@ namespace WPF
 
                 rowPanel.Children.Add(new TextBlock
                 {
-                    Text = $"{r.PairNumber} пара ({r.SectorName}) | {r.TeacherName} | ауд. {r.RoomNumber}",
+                    Text = $"{r.PairNumber} пара ({r.SectorName}) | {r.TeacherName} | ауд. {r.RoomNumber}" +
+                           (r.IsSubstitution ? "  (ЗАМЕНА)" : ""),
                     FontSize = 10,
                     TextWrapping = TextWrapping.Wrap
                 });
@@ -255,8 +296,8 @@ namespace WPF
             var win = new Window
             {
                 Title = $"Добавить пару — {g.Name}, {dayName}",
-                Width = 420,
-                Height = 400,
+                Width = 440,
+                Height = 520,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
                 Background = Brushes.White
@@ -330,6 +371,24 @@ namespace WPF
             if (roomCombo.Items.Count > 0) roomCombo.SelectedIndex = 0;
             sp.Children.Add(roomCombo);
 
+            sp.Children.Add(new TextBlock { Text = "Тип недели:", FontWeight = FontWeights.SemiBold });
+            var typeWeekCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
+            typeWeekCombo.ItemsSource = Enum.GetValues(typeof(TypeWeek));
+            typeWeekCombo.SelectedItem = TypeWeek.EveryWeek;
+            sp.Children.Add(typeWeekCombo);
+
+            sp.Children.Add(new TextBlock { Text = "Тип группы:", FontWeight = FontWeights.SemiBold });
+            var groupScopeCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
+            groupScopeCombo.ItemsSource = Enum.GetValues(typeof(GroupScope));
+            groupScopeCombo.SelectedItem = GroupScope.WholeGroup;
+            sp.Children.Add(groupScopeCombo);
+
+            sp.Children.Add(new TextBlock { Text = "Тип пары:", FontWeight = FontWeights.SemiBold });
+            var pairTypeCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
+            pairTypeCombo.ItemsSource = Enum.GetValues(typeof(PairType));
+            pairTypeCombo.SelectedItem = PairType.PracticeTime;
+            sp.Children.Add(pairTypeCombo);
+
             var okBtn = new Button
             {
                 Content = "Добавить",
@@ -353,6 +412,9 @@ namespace WPF
 
                 int pairNumber = NumberOfPair(sec);
                 var sectorName = sectorNameCombo.SelectedItem?.ToString() ?? "А";
+                var typeWeek = typeWeekCombo.SelectedItem is TypeWeek tw ? tw : TypeWeek.EveryWeek;
+                var groupScope = groupScopeCombo.SelectedItem is GroupScope gs ? gs : GroupScope.WholeGroup;
+                var pairType = pairTypeCombo.SelectedItem is PairType pt ? pt : PairType.PracticeTime;
 
                 if (!CanAdd(g, dayOfWeek, dayName, pairNumber, sectorName, ts, room)) return;
 
@@ -371,11 +433,17 @@ namespace WPF
                     RoomId = room.Id,
                     RoomNumber = room.Number,
                     RoomCountPlace = room.CountPlace,
-                    GroupCount = g.Count
+                    GroupCount = g.Count,
+                    GroupScope = groupScope,
+                    TypeWeek = typeWeek,
+                    PairType = pairType,
+                    IsSubstitution = _isSubstitutionMode
                 });
 
                 Logger.Info($"Добавлена пара: {g.Name}, {dayName}, {pairNumber} пара, " +
-                            $"сектор {sectorName}, {ts.TeacherName}, ауд. {room.Number}");
+                            $"сектор {sectorName}, {ts.TeacherName}, ауд. {room.Number}, " +
+                            $"{(_isSubstitutionMode ? "ЗАМЕНА" : "расписание")}");
+
                 win.Close();
                 Build();
             };
@@ -496,7 +564,9 @@ namespace WPF
                 return;
             }
 
-            int created = 0;
+            int createdSchedule = 0;
+            int createdSubstitution = 0;
+
             try
             {
                 foreach (var r in _rows)
@@ -510,62 +580,81 @@ namespace WPF
                         return;
                     }
 
-                    var model = new Schedule
+                    if (r.IsSubstitution)
                     {
-                        NumberPair = r.PairNumber,
-                        AcademicTerm = 1,
-                        GroupScope = GroupScope.WholeGroup,
-                        DayOfWeek = r.DayOfWeek,
-                        TypeWeek = TypeWeek.EveryWeek,
-                        Date = date,
-                        PairType = PairType.PracticeTime
-                    };
-                    var createdItem = await _api.CreateScheduleAsync(model);
-                    if (createdItem != null) created++;
+                        var model = new Substitution
+                        {
+                            NumberPair = r.PairNumber,
+                            AcademicTerm = 1,
+                            GroupScope = r.GroupScope,
+                            DayOfWeek = r.DayOfWeek,
+                            TypeWeek = r.TypeWeek,
+                            Date = date,
+                            PairType = r.PairType
+                        };
+                        var created = await _api.CreateSubstitutionAsync(model);
+                        if (created != null) createdSubstitution++;
+                    }
+                    else
+                    {
+                        var model = new Schedule
+                        {
+                            NumberPair = r.PairNumber,
+                            AcademicTerm = 1,
+                            GroupScope = r.GroupScope,
+                            DayOfWeek = r.DayOfWeek,
+                            TypeWeek = r.TypeWeek,
+                            Date = date,
+                            PairType = r.PairType
+                        };
+                        var created = await _api.CreateScheduleAsync(model);
+                        if (created != null) createdSchedule++;
+                    }
                 }
 
-                Logger.Info($"Сохранено записей расписания: {created}");
-                MessageBox.Show($"Создано записей: {created}", "Сохранение",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                Logger.Info($"Сохранено: расписание={createdSchedule}, замены={createdSubstitution}");
+                MessageBox.Show(
+                    $"Создано: расписание — {createdSchedule}, замены — {createdSubstitution}",
+                    "Сохранение", MessageBoxButton.OK, MessageBoxImage.Information);
+
                 await LoadAsync();
             }
             catch (Exception ex)
             {
-                Logger.Error("Ошибка сохранения расписания", ex);
+                Logger.Error("Ошибка сохранения расписания/замен", ex);
                 MessageBox.Show($"Ошибка сохранения: {ex.Message}", "Ошибка",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
+        /// <summary>
+        /// Экспорт в PDF в виде листа ПАТ: таблица «Пара × Группа» по курсам.
+        /// </summary>
         private void ExportPdf_Click(object sender, RoutedEventArgs e)
         {
             var cells = new List<ScheduleCell>();
-            var pairNumbers = _allSectors.Select(NumberOfPair).Distinct().OrderBy(n => n).ToList();
 
-            foreach (var pn in pairNumbers)
+            foreach (var r in _rows)
             {
-                for (int d = 0; d < Days.Length; d++)
-                {
-                    int dayOfWeek = d + 1;
-                    var rows = _rows
-                        .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pn)
-                        .OrderBy(r => r.GroupName).ToList();
-                    if (rows.Count == 0) continue;
+                var group = _groups.FirstOrDefault(g => g.Id == r.GroupId);
+                var courseName = group != null ? group.Year.ToString() : "";
 
-                    cells.Add(new ScheduleCell
-                    {
-                        PairNumber = pn,
-                        DayName = Days[d],
-                        GroupsText = string.Join(", ", rows.Select(r =>
-                            $"{r.GroupName} ({r.TeacherName}, ауд. {r.RoomNumber}, сектор {r.SectorName})"))
-                    });
-                }
+                cells.Add(new ScheduleCell
+                {
+                    CourseName = courseName,
+                    GroupName = r.GroupName,
+                    PairNumber = r.PairNumber,
+                    DisciplineName = r.DisciplineName,
+                    TeacherName = r.TeacherName,
+                    RoomNumber = r.RoomNumber,
+                    IsSubstitution = r.IsSubstitution
+                });
             }
 
-            Logger.Info($"Экспорт расписания в PDF (ячеек: {cells.Count})");
+            Logger.Info($"Экспорт расписания в PDF (ячеек: {cells.Count}, режим: {(_isSubstitutionMode ? "Замена" : "Расписание")})");
+
             PdfExporter.ExportSchedule(
-                title: "Расписание занятий",
-                sectors: _allSectors,
+                title: _isSubstitutionMode ? "Замены занятий" : "Расписание занятий",
                 cells: cells,
                 days: Days,
                 generatedAt: DateTime.Now);

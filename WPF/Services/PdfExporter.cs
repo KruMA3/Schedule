@@ -1,8 +1,9 @@
-﻿using System.Windows;
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
 using Share.Models;
+using System.Windows;
 
 namespace WPF.Services
 {
@@ -78,9 +79,12 @@ namespace WPF.Services
             }
         }
 
+        /// <summary>
+        /// Экспорт расписания/замен в виде таблицы «Пара × Группа»,
+        /// группы сгруппированы по курсам (как лист ПАТ).
+        /// </summary>
         public static void ExportSchedule(
             string title,
-            List<Sectors> sectors,
             List<ScheduleCell> cells,
             string[] days,
             DateTime generatedAt)
@@ -101,116 +105,111 @@ namespace WPF.Services
                     {
                         page.Size(PageSizes.A4.Landscape());
                         page.Margin(15);
-                        page.DefaultTextStyle(t => t.FontSize(9).FontFamily(FontFamily));
+                        page.DefaultTextStyle(t => t.FontSize(8).FontFamily(FontFamily));
 
                         page.Header().Column(col =>
                         {
-                            col.Item().Text(title).FontSize(16).Bold().AlignCenter();
-                            col.Item().Text("ПАТ им. А.Д. Швецова").FontSize(10).AlignCenter();
-                            col.Item().Text($"Сформировано: {generatedAt:dd.MM.yyyy HH:mm}")
-                                .FontSize(8).AlignRight();
-                            col.Item().PaddingTop(6).LineHorizontal(1);
+                            col.Item().Row(row =>
+                            {
+                                row.RelativeItem().Text("УТВЕРЖДАЮ:\nЗам. директора по учебной работе\n____________________ А.Б. Федоров")
+                                    .FontSize(8).LineHeight(1.2f);
+                                row.RelativeItem().AlignCenter().Column(c =>
+                                {
+                                    c.Item().Text("РАСПИСАНИЕ").FontSize(16).Bold().AlignCenter();
+                                    c.Item().Text($"учебных занятий на {generatedAt:dd.MM.yyyy}")
+                                        .FontSize(11).AlignCenter();
+                                    c.Item().Text(title).FontSize(10).Italic().AlignCenter();
+                                });
+                                row.RelativeItem().AlignRight()
+                                    .Text($"Дата составления: {generatedAt:dd.MM.yyyy}")
+                                    .FontSize(8);
+                            });
+                            col.Item().PaddingTop(4).LineHorizontal(1);
                         });
 
-                        page.Content().PaddingTop(8).Column(root =>
+                        page.Content().PaddingTop(6).Column(root =>
                         {
-                            root.Item().Text("Расписание звонков").FontSize(12).Bold().AlignCenter();
-
-                            var sectorNames = sectors
-                                .Select(s => s.SectorName)
-                                .Where(n => !string.IsNullOrWhiteSpace(n))
+                            var courses = cells
+                                .Where(c => !string.IsNullOrWhiteSpace(c.CourseName))
+                                .Select(c => c.CourseName!)
                                 .Distinct()
+                                .OrderBy(c => c)
                                 .ToList();
 
-                            var pairNumbers = sectors
-                                .Select(NumberOfPair)
-                                .Distinct()
-                                .OrderBy(n => n)
-                                .ToList();
-
-                            root.Item().PaddingTop(4).Table(t =>
+                            foreach (var course in courses)
                             {
-                                t.ColumnsDefinition(c =>
-                                {
-                                    c.RelativeColumn(1);
-                                    foreach (var _ in sectorNames) c.RelativeColumn(1);
-                                });
+                                var courseCells = cells
+                                    .Where(c => c.CourseName == course)
+                                    .ToList();
 
-                                t.Header(h =>
-                                {
-                                    h.Cell().Background(Colors.Grey.Lighten2)
-                                        .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(3).Text("Пара").Bold().FontSize(9);
-                                    foreach (var sn in sectorNames)
-                                        h.Cell().Background(Colors.Grey.Lighten2)
-                                            .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                            .Padding(3).Text(sn).Bold().FontSize(9);
-                                });
+                                if (courseCells.Count == 0) continue;
 
-                                foreach (var pn in pairNumbers)
-                                {
-                                    t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                        .Padding(3).Text($"{pn} пара").FontSize(9);
+                                root.Item().PaddingTop(6).Text($"Курс {course}")
+                                    .FontSize(11).Bold();
 
-                                    foreach (var sn in sectorNames)
+                                var groupsInCourse = courseCells
+                                    .Select(c => c.GroupName)
+                                    .Distinct()
+                                    .OrderBy(g => g)
+                                    .ToList();
+
+                                var pairNumbers = courseCells
+                                    .Select(c => c.PairNumber)
+                                    .Distinct()
+                                    .OrderBy(n => n)
+                                    .ToList();
+
+                                root.Item().PaddingTop(2).Table(t =>
+                                {
+                                    t.ColumnsDefinition(c =>
                                     {
-                                        var sec = sectors.FirstOrDefault(s =>
-                                            s.SectorName == sn && NumberOfPair(s) == pn);
-                                        var text = sec != null
-                                            ? $"{sec.StartTime:hh\\:mm}–{sec.EndTime:hh\\:mm}"
-                                            : "";
-                                        t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                            .Padding(3).Text(text).FontSize(9);
-                                    }
-                                }
-                            });
+                                        c.RelativeColumn(0.6f);
+                                        foreach (var _ in groupsInCourse)
+                                            c.RelativeColumn(1.0f);
+                                    });
 
-                            root.Item().PaddingTop(10).LineHorizontal(1);
-
-                            // --- 2. Расписание занятий (Пара × День) ---
-                            root.Item().PaddingTop(6).Text("Расписание занятий").FontSize(12).Bold().AlignCenter();
-
-                            root.Item().PaddingTop(4).Table(t =>
-                            {
-                                t.ColumnsDefinition(c =>
-                                {
-                                    c.RelativeColumn(1.2f);
-                                    foreach (var _ in days) c.RelativeColumn(1.4f);
-                                });
-
-                                t.Header(h =>
-                                {
-                                    h.Cell().Background(Colors.Grey.Lighten2)
-                                        .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                        .Padding(3).Text("Пара").Bold().FontSize(9);
-                                    foreach (var d in days)
+                                    t.Header(h =>
+                                    {
                                         h.Cell().Background(Colors.Grey.Lighten2)
                                             .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                            .Padding(3).Text(d).Bold().FontSize(9);
-                                });
+                                            .Padding(2).Text("№ пары").Bold().FontSize(7).AlignCenter();
+                                        foreach (var g in groupsInCourse)
+                                            h.Cell().Background(Colors.Grey.Lighten2)
+                                                .Border(0.5f).BorderColor(Colors.Grey.Medium)
+                                                .Padding(2).Text(g).Bold().FontSize(7).AlignCenter();
+                                    });
 
-                                foreach (var pn in pairNumbers)
-                                {
-                                    var anySector = sectors.FirstOrDefault(s => NumberOfPair(s) == pn);
-                                    t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                        .Padding(3).Column(col =>
+                                    foreach (var pn in pairNumbers)
+                                    {
+                                        t.Cell().Border(0.5f).BorderColor(Colors.Grey.Medium)
+                                            .Padding(2).Text(pn.ToString()).FontSize(8).AlignCenter();
+
+                                        foreach (var g in groupsInCourse)
                                         {
-                                            col.Item().Text($"{pn} пара").Bold().FontSize(8);
-                                            if (anySector != null)
-                                                col.Item().Text(
-                                                    $"{anySector.StartTime:hh\\:mm}–{anySector.EndTime:hh\\:mm}")
-                                                    .FontSize(7);
-                                        });
+                                            var cell = courseCells.FirstOrDefault(c =>
+                                                c.GroupName == g && c.PairNumber == pn);
 
-                                    foreach (var d in days)
-                                    {
-                                        var cell = cells.FirstOrDefault(c =>
-                                            c.PairNumber == pn && c.DayName == d);
-                                        t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                            .Padding(3).Text(cell != null ? cell.GroupsText : "").FontSize(7);
+                                            t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
+                                                .Padding(2).Column(col =>
+                                                {
+                                                    if (cell == null)
+                                                    {
+                                                        col.Item().Text("").FontSize(6);
+                                                        return;
+                                                    }
+
+                                                    col.Item().Text(cell.DisciplineName ?? "")
+                                                        .FontSize(6).Bold();
+                                                    col.Item().Text(cell.TeacherName ?? "")
+                                                        .FontSize(6);
+                                                    var roomLine = $"ауд. {cell.RoomNumber}" +
+                                                        (cell.IsSubstitution ? " (ЗАМЕНА)" : "");
+                                                    col.Item().Text(roomLine).FontSize(6);
+                                                });
+                                        }
                                     }
-                                }
-                            });
+                                });
+                            }
                         });
 
                         page.Footer().AlignCenter().Text(t =>
@@ -231,18 +230,19 @@ namespace WPF.Services
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-
-        private static int NumberOfPair(Sectors sec)
-        {
-            var digits = new string(sec.Name.Where(char.IsDigit).ToArray());
-            return int.TryParse(digits, out var n) ? n : 1;
-        }
     }
 
+    /// <summary>
+    /// Ячейка для PDF: одна пара у одной группы.
+    /// </summary>
     public class ScheduleCell
     {
+        public string? CourseName { get; set; }
+        public string GroupName { get; set; } = "";
         public int PairNumber { get; set; }
-        public string DayName { get; set; } = "";
-        public string GroupsText { get; set; } = "";
+        public string? DisciplineName { get; set; }
+        public string? TeacherName { get; set; }
+        public string? RoomNumber { get; set; }
+        public bool IsSubstitution { get; set; }
     }
 }

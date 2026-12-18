@@ -14,6 +14,15 @@
                 <TextBlock Text="Неделя с:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <DatePicker x:Name="WeekStartPicker" Width="130" Margin="0,0,12,0"
                             SelectedDateChanged="WeekStartPicker_Changed"/>
+
+                <TextBlock Text="Режим:" Foreground="White" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <RadioButton x:Name="ModeScheduleRadio" Content="Расписание"
+                             Foreground="White" IsChecked="True" GroupName="Mode"
+                             Margin="0,0,8,0" Checked="Mode_Changed"/>
+                <RadioButton x:Name="ModeSubstitutionRadio" Content="Замена"
+                             Foreground="White" GroupName="Mode"
+                             Margin="0,0,12,0" Checked="Mode_Changed"/>
+
                 <Button Content="Загрузить" Style="{StaticResource BtnNav}" Click="Load_Click"/>
                 <Button Content="Сохранить в БД" Style="{StaticResource BtnAdd}" Click="Save_Click"/>
                 <Button Content="Очистить" Style="{StaticResource BtnBlue}" Click="Clear_Click"/>
