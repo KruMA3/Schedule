@@ -27,6 +27,7 @@ namespace Share.Models
         /// <summary>
         /// Преподаватель и дисциплина.
         /// </summary>
+        [JsonIgnore]
         [ValidateNever]
         public TeacherSubjects TeacherSubjects { get; set; }
 

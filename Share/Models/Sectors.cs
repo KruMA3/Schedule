@@ -29,5 +29,9 @@ namespace Share.Models
         /// Время окончания сектора.
         /// </summary>
         public TimeSpan EndTime { get; set; }
+        /// <summary>
+        /// Название сектора.
+        /// </summary>
+        public string SectorName { get; set; } = string.Empty;
     }
 }

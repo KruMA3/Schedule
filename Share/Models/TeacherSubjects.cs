@@ -52,12 +52,14 @@ namespace Share.Models
         /// <summary>
         /// Преподаватель.
         /// </summary>
+        [JsonIgnore]
         [ValidateNever]
         public Teacher Teacher { get; set; }
 
         /// <summary>
         /// Группа.
         /// </summary>
+        [JsonIgnore]
         [ValidateNever]
         public Group Group { get; set; }
 

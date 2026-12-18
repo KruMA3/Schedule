@@ -1,46 +1,45 @@
 ﻿using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
     /// <summary>
-    /// Представляет преподавателя.
+    /// Модель преподавателя.
     /// </summary>
     public class Teacher
     {
         /// <summary>
-        /// Уникальный идентификатор преподавателя.
+        /// Локальный идентификатор преподавателя.
         /// </summary>
         public int Id { get; set; }
 
         /// <summary>
+        /// Идентификатор сотрудника во внешней системе.
+        /// Может отсутствовать у локально созданных преподавателей.
+        /// </summary>
+        public int? ExternalId { get; set; }
+
+        /// <summary>
         /// Имя преподавателя.
         /// </summary>
-        [Required(ErrorMessage = "Имя преподавателя обязательно")]
+        [Required]
         [StringLength(255)]
         public string FirstName { get; set; } = string.Empty;
 
         /// <summary>
         /// Отчество преподавателя.
+        /// Необязательно.
         /// </summary>
-        [Required(ErrorMessage = "Отчество преподавателя обязательно")]
         [StringLength(255)]
         public string MiddleName { get; set; } = string.Empty;
 
         /// <summary>
         /// Фамилия преподавателя.
         /// </summary>
-        [Required(ErrorMessage = "Фамилия преподавателя обязательна")]
+        [Required]
         [StringLength(255)]
         public string LastName { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Почта преподавателя.
-        /// </summary>
-        [Required(ErrorMessage = "Email обязателен")]
-        [StringLength(255)]
-        [EmailAddress(ErrorMessage = "Некорректный формат Email")]
-        public string Email { get; set; } = string.Empty;
 
         /// <summary>
         /// Идентификатор роли преподавателя.
@@ -48,16 +47,10 @@ namespace Share.Models
         public int RoleId { get; set; }
 
         /// <summary>
-        /// Пользовательская роль преподавателя.
+        /// Роль преподавателя.
         /// </summary>
+        [JsonIgnore]
         [ValidateNever]
         public Roles Role { get; set; } = null!;
-
-        /// <summary>
-        /// Пароль преподавателя.
-        /// </summary>
-        [Required(ErrorMessage = "Пароль обязателен")]
-        [StringLength(255)]
-        public string Password { get; set; } = string.Empty;
     }
 }
