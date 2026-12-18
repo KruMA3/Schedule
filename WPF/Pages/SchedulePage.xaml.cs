@@ -17,6 +17,7 @@ namespace WPF.Pages
 
             PairTypeCombo.ItemsSource = Enum.GetValues(typeof(PairType));
             TypeWeekCombo.ItemsSource = Enum.GetValues(typeof(TypeWeek));
+            GroupScopeCombo.ItemsSource = Enum.GetValues(typeof(GroupScope));
 
             Loaded += async (_, _) => await _vm.LoadAsync();
         }

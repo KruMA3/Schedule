@@ -183,7 +183,6 @@ namespace WPF
             if (tsList.Count > 0) TeacherSubjectCombo.SelectedIndex = 0;
         }
 
-        // ---------- Добавление пары ----------
         private void AddRow_Click(object sender, RoutedEventArgs e)
         {
             if (GroupCombo.SelectedItem is not Group g) return;
@@ -461,7 +460,7 @@ namespace WPF
                     {
                         NumberPair = r.PairNumber,
                         AcademicTerm = 1,
-                        PairType = Share.Enum.PairType.WholeGroup,
+                        PairType = Share.Enum.PairType.PracticeTime,
                         DayOfWeek = r.DayOfWeek,
                         TypeWeek = Share.Enum.TypeWeek.EveryWeek,
                         Date = date

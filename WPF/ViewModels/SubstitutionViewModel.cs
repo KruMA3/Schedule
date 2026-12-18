@@ -19,10 +19,11 @@ namespace WPF.ViewModels
         [ObservableProperty] private Substitution? selected;
         [ObservableProperty] private int numberPair = 1;
         [ObservableProperty] private int academicTerm = 1;
-        [ObservableProperty] private PairType pairType = PairType.WholeGroup;
+        [ObservableProperty] private GroupScope groupScope = GroupScope.WholeGroup;
         [ObservableProperty] private int dayOfWeek = 1;
         [ObservableProperty] private TypeWeek typeWeek = TypeWeek.EveryWeek;
         [ObservableProperty] private DateTime date = DateTime.Today;
+        [ObservableProperty] private PairType pairType = PairType.PracticeTime;
         [ObservableProperty] private string searchText = "";
         [ObservableProperty] private bool isEditMode;
         [ObservableProperty] private string formTitle = "Новая замена";
@@ -42,6 +43,7 @@ namespace WPF.ViewModels
             NumberPair = value.NumberPair;
             AcademicTerm = value.AcademicTerm;
             PairType = value.PairType;
+            GroupScope = value.GroupScope;
             DayOfWeek = value.DayOfWeek;
             TypeWeek = value.TypeWeek;
             Date = value.Date;
@@ -56,9 +58,11 @@ namespace WPF.ViewModels
             var q = SearchText.Trim().ToLower();
             return s.Id.ToString().Contains(q)
                 || s.NumberPair.ToString().Contains(q)
-                || s.PairType.ToString().ToLower().Contains(q)
+                || s.GroupScope.ToString().ToLower().Contains(q)
                 || s.TypeWeek.ToString().ToLower().Contains(q)
-                || s.Date.ToString("dd.MM.yyyy").Contains(q);
+                || s.Date.ToString("dd.MM.yyyy").Contains(q)
+                || s.PairType.ToString().ToLower().Contains(q);
+
         }
 
         public async Task LoadAsync()
@@ -86,10 +90,11 @@ namespace WPF.ViewModels
                 {
                     Selected.NumberPair = NumberPair;
                     Selected.AcademicTerm = AcademicTerm;
-                    Selected.PairType = PairType;
+                    Selected.GroupScope = GroupScope;
                     Selected.DayOfWeek = DayOfWeek;
                     Selected.TypeWeek = TypeWeek;
                     Selected.Date = Date;
+                    Selected.PairType = PairType;
                     await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
                     Logger.Info($"Замена обновлена: Id={Selected.Id}");
                 }
@@ -99,10 +104,11 @@ namespace WPF.ViewModels
                     {
                         NumberPair = NumberPair,
                         AcademicTerm = AcademicTerm,
-                        PairType = PairType,
+                        GroupScope = GroupScope,
                         DayOfWeek = DayOfWeek,
                         TypeWeek = TypeWeek,
-                        Date = Date
+                        Date = Date,
+                        PairType = PairType
                     });
                     if (created != null) Items.Add(created);
                     Logger.Info($"Замена создана: Id={created?.Id}");
@@ -120,10 +126,15 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
-            NumberPair = 1; AcademicTerm = 1;
-            PairType = PairType.WholeGroup; DayOfWeek = 1; TypeWeek = TypeWeek.EveryWeek;
+            NumberPair = 1; 
+            AcademicTerm = 1;
+            GroupScope = GroupScope.WholeGroup;
+            DayOfWeek = 1; 
+            TypeWeek = TypeWeek.EveryWeek;
             Date = DateTime.Today;
-            IsEditMode = false; FormTitle = "Новая замена";
+            PairType = PairType.PracticeTime; 
+            IsEditMode = false; 
+            FormTitle = "Новая замена";
         }
 
         [RelayCommand]
