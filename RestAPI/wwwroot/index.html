@@ -7,17 +7,22 @@
     <title>Schedule API</title>
 
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/script.js" defer></script>
 </head>
 <body>
 
     <!-- Шапка= сайта-->
     <header class="header">
         <div class="container header-content">
-            <a href="/" class="logo1">Schedule<span>API</span></a>
+            <a href="/" class="logo">Schedule<span>API</span></a>
 
             <div class="header-label">
                 REST API
             </div>
+
+           <button class="theme-toggle" id="theme-toggle" aria-label="Переключить тему">
+                <span class="theme-toggle-circle"></span>
+           </button>
         </div>
     </header>
 
@@ -26,23 +31,35 @@
         <div class="container">
             <section class="hero">
                 <div class="hero-label">
-                    Система управления рассписания
+                    Система управления расписанием
                 </div>
 
                 <h1>
                     Schedule API
                 </h1>
 
-                <p class="hero-desription">
+                <p class="hero-description">
                     Сервис 
                 </p>
 
-                <div class="status-card">
-                    <div class="status-indicator"></div>
+                <div class="status-container">
+                    <div class="status-card">
 
-                    <div class="status-info">
-                        <h3>REST API</h3>
-                        <p>Интерфейс сервиса</p>
+                    <div class="status-indicator" id="api-indicator"></div>
+                    
+                        <div class="status-info">
+                            <h3>Состояние сервера</h3>
+                           <p id="api-status-text">Проверяем доступность API...</p>
+                        </div>
+                    </div>
+                    <div class="status-card">
+
+                    <div class="status-indicator" id="database-indicator"></div>
+                        
+                        <div class="status-info">
+                            <h3>Состояние базы данных</h3>
+                            <p id="database-status-text">Проверяем доступность базы данных...</p>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -53,7 +70,7 @@
     <footer class="footer">
         <div class="container footer-content">
             <p>Schedule API</p>
-            <p>Система управления рассписанием учебного заведения</p>
+            <p>Система управления расписанием учебного заведения</p>
         </div>
     </footer>
 

@@ -1,8 +1,8 @@
 ﻿
 using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
+using RestAPI.Models.Export;
 using Share.Models;
-using System.Linq;
 
 namespace RestAPI.Services
 {
@@ -162,7 +162,7 @@ namespace RestAPI.Services
 
         /// <summary>
         /// Получает краткую информацию о занятии по идентификатору.
-        /// <sumvary>
+        /// <summary>
         public async Task<object?> GetInfoByIdAsync(int id)
         {
             return await _context.Schedule
@@ -187,6 +187,97 @@ namespace RestAPI.Services
                         .FirstOrDefault(),
                 })
                 .FirstOrDefaultAsync();
+        }
+
+        /// <summary>
+        /// Получает список занятий для экспорта в PDF.
+        /// </summary>
+        public async Task<List<ScheduleCell>> GetAllForPdfAsync()
+        {
+            var schedules = await _context.Schedule
+                .AsNoTracking()
+                .Include(s => s.ScheduleRooms)
+                    .ThenInclude(sr => sr.Room)
+                .Include(s => s.ScheduleTeachers)
+                    .ThenInclude(st => st.TeacherSubjects)
+                        .ThenInclude(ts => ts.Group)
+                .Include(s => s.ScheduleTeachers)
+                    .ThenInclude(st => st.TeacherSubjects)
+                        .ThenInclude(ts => ts.Disciplines)
+                .Include(s => s.ScheduleTeachers)
+                    .ThenInclude(st => st.TeacherSubjects)
+                        .ThenInclude(ts => ts.Teacher)
+
+                .ToListAsync();
+            
+            var cells = new List<ScheduleCell>();
+
+            foreach (var schedule in schedules)
+            {
+                var roomNumbers = schedule.ScheduleRooms
+                    .Where(sr => sr.Room != null)
+                    .Select(sr => sr.Room.Number)
+                    .Where(number => !string.IsNullOrEmpty(number))
+                    .Distinct()
+                    .OrderBy(number => number)
+                    .ToList();
+
+                var groups = schedule.ScheduleTeachers
+                    .Where(st => st.TeacherSubjects?.Group != null)
+                    .GroupBy(st => st.TeacherSubjects!.GroupId);
+
+                foreach (var group in groups)
+                {
+                    var teacherSubject = group
+                        .Select(st => st.TeacherSubjects!)
+                        .ToList();
+
+                    var firstTeacherSubject = teacherSubject.First();
+
+                    var cell = new ScheduleCell
+                    {
+                        ScheduleId = schedule.Id,
+                        GroupId = group.Key,
+                        GroupName = firstTeacherSubject.Group.Name,
+
+                        DayOfWeek = schedule.DayOfWeek,
+                        PairNumber = schedule.NumberPair,
+
+                        TypeWeek = schedule.TypeWeek,
+                        PairType = schedule.PairType,
+                        GroupScope = schedule.GroupScope,
+                        AcademicTerm = schedule.AcademicTerm,
+
+                        DisciplineNames = teacherSubject
+                            .Where(ts => ts.Disciplines != null)
+                            .Select(ts => ts.Disciplines.Name)
+                            .Where(name => !string.IsNullOrEmpty(name))
+                            .Distinct()
+                            .ToList(),
+                        
+                        TeacherNames = teacherSubject
+                            .Where(ts => ts.Teacher != null)
+                            .Select(ts => string.Join(" ",
+                                new[]
+                                {
+                                    ts.Teacher.LastName,
+                                    ts.Teacher.FirstName,
+                                    ts.Teacher.MiddleName
+                                }.Where(name => !string.IsNullOrEmpty(name))))
+                            .Where(name => !string.IsNullOrEmpty(name))
+                            .Distinct()
+                            .ToList(),
+
+                        RoomNumbers = roomNumbers.ToList()
+                    };
+                    cells.Add(cell);
+                }
+            }
+            return cells
+                .OrderBy(cell => cell.DayOfWeek)
+                .ThenBy(cell => cell.PairNumber)
+                .ThenBy(cell => cell.GroupName)
+                .ToList();
         }
     }
 }

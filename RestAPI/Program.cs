@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RestAPI.Data;
 using RestAPI.Services;
+using RestAPI.Services.Export;
 using Serilog;
 using System.Text.Json.Serialization;
 
@@ -32,16 +33,17 @@ namespace RestAPI
                         connectionString,
                         new MySqlServerVersion(new Version(8, 0, 30))));
 
-            builder.Services.AddScoped<DisciplinesService>();
-            builder.Services.AddScoped<GroupService>();
-            builder.Services.AddScoped<RoomsService>();
-            builder.Services.AddScoped<ScheduleService>();
-            builder.Services.AddScoped<SubstitutionService>();
-            builder.Services.AddHttpClient<TeacherService>();
-            builder.Services.AddScoped<TypeRoomsService>();
-            builder.Services.AddScoped<SectorsService>();
-            builder.Services.AddScoped<RolesService>();
-            builder.Services.AddScoped<TeacherSubjectsService>();
+                builder.Services.AddScoped<DisciplinesService>();
+                builder.Services.AddScoped<GroupService>();
+                builder.Services.AddScoped<RoomsService>();
+                builder.Services.AddScoped<ScheduleService>();
+                builder.Services.AddScoped<SubstitutionService>();
+                builder.Services.AddHttpClient<TeacherService>();
+                builder.Services.AddScoped<TypeRoomsService>();
+                builder.Services.AddScoped<SectorsService>();
+                builder.Services.AddScoped<RolesService>();
+                builder.Services.AddScoped<TeacherSubjectsService>();
+                builder.Services.AddScoped<PdfExportService>();
 
                 builder.Services.AddControllers().AddJsonOptions(o =>
                 {
@@ -85,6 +87,47 @@ namespace RestAPI
 
                 app.UseRouting();
                 app.UseAuthorization();
+
+                app.MapGet("/api/health", () =>
+                {
+                    return Results.Ok(new 
+                    { 
+                        status = "Online",
+                        message = "REST API работает корректно",
+                    });
+                });
+                app.MapGet("/api/health/database", async(ScheduleDbContext db) =>
+                {
+                    try
+                    {
+                        bool canConnect = await db.Database.CanConnectAsync();
+
+                        if (!canConnect)
+                        {
+                            return Results.Json(new
+                            {
+                                status = "Disconnected",
+                                message = "Не удалось подключиться к базе данных"
+                            }, statusCode: 503);
+                        }
+
+                        return Results.Json(new
+                        {
+                            status = "Connected",
+                            message = "Подключение к базе данных установленно"
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error(ex, "Ошибка при подключении к бд");
+
+                        return Results.Json(new
+                        {
+                            status = "Disconnected",
+                            message = "Не удалось подключиться к базе данных"
+                        }, statusCode: 503);
+                    }
+                });
 
                 app.MapControllers();
 

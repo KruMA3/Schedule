@@ -1,6 +1,7 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
 using RestAPI.Services;
+using RestAPI.Services.Export;
 using Share.Models;
 
 namespace RestAPI.Controllers
@@ -15,13 +16,16 @@ namespace RestAPI.Controllers
     {
         private readonly ScheduleService _service;
         private readonly ILogger<ScheduleController> _logger;
+        private readonly PdfExportService _pdfExportService;
 
         public ScheduleController(
             ScheduleService service,
-            ILogger<ScheduleController> logger)
+            ILogger<ScheduleController> logger,
+            PdfExportService pdfExportService)
         {
             _service = service;
             _logger = logger;
+            _pdfExportService = pdfExportService;
         }
 
         /// <summary>
@@ -190,6 +194,37 @@ namespace RestAPI.Controllers
             {
                 _logger.LogError(ex, "Ошибка при получении информации о занятии с ID {Id}", id);
                 return StatusCode(500, "Внутренняя ошибка сервера");
+            }
+        }
+
+        /// <summary>
+        /// Формируем и скачиваем PDF-файл с расписанием .
+        /// </summary>
+        /// <param name="id">Идентификатор занятия.</param>
+        /// <response code="200">Файл успешно сформирован.</response>
+        /// <response code="500">Ошибка при формировании PDF-файла.</response>
+        [HttpGet("export/pdf")]
+        [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ExportPdf()
+        {
+            try
+            {
+                var cells = await _service.GetAllForPdfAsync();
+
+                var pdf = _pdfExportService.ExportSchedule(
+                    "Расписание занятий",
+                    cells);
+
+                return File(
+                    pdf,
+                    "application/pdf",
+                    "Расписание.pdf");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Ошибка при формировании PDF-файла");
+                return StatusCode(500, "Ошибка при формировании PDF-файла.");
             }
         }
     }
