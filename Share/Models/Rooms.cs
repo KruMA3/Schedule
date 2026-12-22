@@ -1,4 +1,6 @@
-﻿namespace Share.Models
+﻿using System.Text.Json.Serialization;
+
+namespace Share.Models
 {
     public class Rooms
     {
@@ -7,6 +9,11 @@
         public int CountPlace { get; set; }
         public int TypeRoomsId { get; set; }
         public int SectorsId { get; set; }
-        public TypeRooms TypeRooms { get; set; } = null;
+
+        [JsonIgnore]
+        public TypeRooms TypeRooms { get; set; } = null!;
+
+        [JsonIgnore]
+        public Sectors Sectors { get; set; } = null!;
     }
 }

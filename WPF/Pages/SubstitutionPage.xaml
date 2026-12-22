@@ -19,11 +19,12 @@
                     <TextBlock Text="Семестр:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="50" Margin="0,0,12,4" Text="{Binding AcademicTerm}"/>
                     <TextBlock Text="Тип группы:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="Тип группы:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="GroupScopeCombo" Width="130" Margin="0,0,12,4"
-                              SelectedItem="{Binding PairType}"/>
+                            SelectedItem="{Binding GroupScope}"/>
                     <TextBlock Text="Тип пары:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <ComboBox x:Name="PairTypeCombo" Width="130" Margin="0,0,12,4"
-                              SelectedItem="{Binding PairType}"/>
+                            SelectedItem="{Binding PairType}"/>
                     <TextBlock Text="День:" VerticalAlignment="Center" Margin="0,0,4,0"/>
                     <TextBox Width="50" Margin="0,0,12,4" Text="{Binding DayOfWeek}"/>
                     <TextBlock Text="Неделя:" VerticalAlignment="Center" Margin="0,0,4,0"/>

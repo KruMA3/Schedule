@@ -14,7 +14,8 @@ namespace WPF
 
         private List<Sectors> _allSectors = new();
         private List<Group> _groups = new();
-        private List<Schedule> _existing = new();
+        private List<Schedule> _existingSchedule = new();
+        private List<Substitution> _existingSubstitutions = new();
         private List<TeacherSubjects> _teacherSubjects = new();
         private List<Rooms> _rooms = new();
         private List<Teacher> _teachers = new();
@@ -71,6 +72,7 @@ namespace WPF
         public class RoomDisplay
         {
             public int Id { get; set; }
+            public int SectorsId { get; set; }
             public string Text { get; set; } = "";
             public string Number { get; set; } = "";
             public int CountPlace { get; set; }
@@ -111,6 +113,12 @@ namespace WPF
                 : "Составление расписания — неделя";
 
             Logger.Info($"Режим конструктора: {(_isSubstitutionMode ? "Замена" : "Расписание")}");
+
+            _rows.Clear();
+            if (_isSubstitutionMode)
+                BuildRowsFromDb(_existingSubstitutions);
+            else
+                BuildRowsFromDb(_existingSchedule);
             Build();
         }
 
@@ -121,17 +129,23 @@ namespace WPF
                 _allSectors = (await _api.GetSectorsAsync() ?? new()).OrderBy(s => s.StartTime).ToList();
                 _groups = (await _api.GetGroupsAsync() ?? new())
                     .OrderBy(g => g.Year).ThenBy(g => g.Name).ThenBy(g => g.GroupNumber).ToList();
-                _existing = await _api.GetScheduleAsync() ?? new();
+                _existingSchedule = await _api.GetScheduleAsync() ?? new();
+                _existingSubstitutions = await _api.GetSubstitutionsAsync() ?? new();
                 _teacherSubjects = await _api.GetTeacherSubjectsAsync() ?? new();
                 _rooms = await _api.GetRoomsAsync() ?? new();
                 _teachers = await _api.GetTeachersAsync() ?? new();
                 _disciplines = await _api.GetDisciplinesAsync() ?? new();
 
                 _rows.Clear();
+                if (_isSubstitutionMode)
+                    BuildRowsFromDb(_existingSubstitutions);
+                else
+                    BuildRowsFromDb(_existingSchedule);
                 Build();
 
                 Logger.Info($"Конструктор загружен: групп={_groups.Count}, секторов={_allSectors.Count}, " +
-                            $"связок={_teacherSubjects.Count}, аудиторий={_rooms.Count}");
+                            $"связок={_teacherSubjects.Count}, аудиторий={_rooms.Count}, " +
+                            $"занятий={_existingSchedule.Count}, замен={_existingSubstitutions.Count}");
             }
             catch (Exception ex)
             {
@@ -139,6 +153,96 @@ namespace WPF
                 MessageBox.Show($"Ошибка загрузки: {ex.Message}", "Ошибка",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void BuildRowsFromDb(IEnumerable<Schedule> schedules)
+        {
+            foreach (var s in schedules)
+            {
+                var tsId = s.ScheduleTeachers.FirstOrDefault()?.TeacherSubjectsId ?? 0;
+                var ts = _teacherSubjects.FirstOrDefault(x => x.Id == tsId);
+                if (ts == null) continue;
+
+                var g = _groups.FirstOrDefault(x => x.Id == ts.GroupId);
+                if (g == null) continue;
+
+                var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
+                var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplinesId);
+                var roomId = s.ScheduleRooms.FirstOrDefault()?.RoomId ?? 0;
+                var room = _rooms.FirstOrDefault(r => r.Id == roomId);
+                var sector = room != null ? _allSectors.FirstOrDefault(x => x.Id == room.SectorsId) : null;
+
+                _rows.Add(new ScheduleRow
+                {
+                    DayOfWeek = s.DayOfWeek,
+                    DayName = (s.DayOfWeek >= 1 && s.DayOfWeek <= Days.Length) ? Days[s.DayOfWeek - 1] : "",
+                    PairNumber = s.NumberPair,
+                    SectorName = sector?.SectorName ?? "",
+                    GroupId = g.Id,
+                    GroupName = g.Name,
+                    TeacherSubjectId = ts.Id,
+                    TeacherId = ts.TeacherId,
+                    TeacherName = BuildTeacherName(teacher),
+                    DisciplineName = discipline?.Name ?? $"дисц. #{ts.DisciplinesId}",
+                    RoomId = roomId,
+                    RoomNumber = room?.Number ?? "",
+                    RoomCountPlace = room?.CountPlace ?? 0,
+                    GroupCount = g.Count,
+                    GroupScope = s.GroupScope,
+                    TypeWeek = s.TypeWeek,
+                    PairType = s.PairType,
+                    IsSubstitution = false
+                });
+            }
+        }
+
+        private void BuildRowsFromDb(IEnumerable<Substitution> substitutions)
+        {
+            foreach (var s in substitutions)
+            {
+                var tsId = s.SubstitutionTeachers.FirstOrDefault()?.TeacherSubjectsId ?? 0;
+                var ts = _teacherSubjects.FirstOrDefault(x => x.Id == tsId);
+                if (ts == null) continue;
+
+                var g = _groups.FirstOrDefault(x => x.Id == ts.GroupId);
+                if (g == null) continue;
+
+                var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
+                var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplinesId);
+                var roomId = s.SubstitutionRooms.FirstOrDefault()?.RoomId ?? 0;
+                var room = _rooms.FirstOrDefault(r => r.Id == roomId);
+                var sector = room != null ? _allSectors.FirstOrDefault(x => x.Id == room.SectorsId) : null;
+
+                _rows.Add(new ScheduleRow
+                {
+                    DayOfWeek = s.DayOfWeek,
+                    DayName = (s.DayOfWeek >= 1 && s.DayOfWeek <= Days.Length) ? Days[s.DayOfWeek - 1] : "",
+                    PairNumber = s.NumberPair,
+                    SectorName = sector?.SectorName ?? "",
+                    GroupId = g.Id,
+                    GroupName = g.Name,
+                    TeacherSubjectId = ts.Id,
+                    TeacherId = ts.TeacherId,
+                    TeacherName = BuildTeacherName(teacher),
+                    DisciplineName = discipline?.Name ?? $"дисц. #{ts.DisciplinesId}",
+                    RoomId = roomId,
+                    RoomNumber = room?.Number ?? "",
+                    RoomCountPlace = room?.CountPlace ?? 0,
+                    GroupCount = g.Count,
+                    GroupScope = s.GroupScope,
+                    TypeWeek = s.TypeWeek,
+                    PairType = s.PairType,
+                    IsSubstitution = true
+                });
+            }
+        }
+
+        private static string BuildTeacherName(Teacher? teacher)
+        {
+            if (teacher == null) return "преп. ?";
+            var first = string.IsNullOrEmpty(teacher.FirstName) ? "" : teacher.FirstName[0] + ".";
+            var middle = string.IsNullOrEmpty(teacher.MiddleName) ? "" : teacher.MiddleName[0] + ".";
+            return $"{teacher.LastName} {first}{middle}".Trim();
         }
 
         private void Build()
@@ -297,7 +401,7 @@ namespace WPF
             {
                 Title = $"Добавить пару — {g.Name}, {dayName}",
                 Width = 440,
-                Height = 520,
+                Height = 560,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
                 Background = Brushes.White
@@ -315,18 +419,6 @@ namespace WPF
             var pairCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
             sp.Children.Add(pairCombo);
 
-            Action fillPairs = () =>
-            {
-                var sn = sectorNameCombo.SelectedItem?.ToString() ?? "А";
-                var list = _allSectors.Where(s => s.SectorName == sn).OrderBy(s => s.StartTime).ToList();
-                pairCombo.ItemsSource = list;
-                pairCombo.DisplayMemberPath = "Name";
-                pairCombo.SelectedValuePath = "Id";
-                if (list.Count > 0) pairCombo.SelectedIndex = 0;
-            };
-            sectorNameCombo.SelectionChanged += (_, _) => fillPairs();
-            fillPairs();
-
             sp.Children.Add(new TextBlock { Text = "Преподаватель и дисциплина:", FontWeight = FontWeights.SemiBold });
             var tsCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
             var tsList = _teacherSubjects
@@ -335,9 +427,7 @@ namespace WPF
                 {
                     var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
                     var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplinesId);
-                    var teacherName = teacher != null
-                        ? $"{teacher.LastName} {teacher.FirstName[0]}.{teacher.MiddleName[0]}."
-                        : $"преп. #{ts.TeacherId}";
+                    var teacherName = BuildTeacherName(teacher);
                     var disciplineName = discipline?.Name
                         ?? (ts.DisciplinesId == 0 ? "дисциплина не задана" : $"дисц. #{ts.DisciplinesId}");
                     return new TsDisplay
@@ -359,17 +449,46 @@ namespace WPF
 
             sp.Children.Add(new TextBlock { Text = "Аудитория:", FontWeight = FontWeights.SemiBold });
             var roomCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
-            roomCombo.ItemsSource = _rooms.Select(r => new RoomDisplay
-            {
-                Id = r.Id,
-                Number = r.Number,
-                CountPlace = r.CountPlace,
-                Text = $"ауд. {r.Number} ({r.CountPlace} мест)"
-            }).ToList();
             roomCombo.DisplayMemberPath = "Text";
             roomCombo.SelectedValuePath = "Id";
-            if (roomCombo.Items.Count > 0) roomCombo.SelectedIndex = 0;
             sp.Children.Add(roomCombo);
+
+            Action fillPairs = () =>
+            {
+                var sn = sectorNameCombo.SelectedItem?.ToString() ?? "А";
+                var list = _allSectors.Where(s => s.SectorName == sn).OrderBy(s => s.StartTime).ToList();
+                pairCombo.ItemsSource = list;
+                pairCombo.DisplayMemberPath = "Name";
+                pairCombo.SelectedValuePath = "Id";
+                if (list.Count > 0) pairCombo.SelectedIndex = 0;
+            };
+
+            Action fillRooms = () =>
+            {
+                if (pairCombo.SelectedItem is not Sectors sec)
+                {
+                    roomCombo.ItemsSource = null;
+                    return;
+                }
+                var roomList = _rooms
+                    .Where(r => r.SectorsId == sec.Id)
+                    .Select(r => new RoomDisplay
+                    {
+                        Id = r.Id,
+                        SectorsId = r.SectorsId,
+                        Number = r.Number,
+                        CountPlace = r.CountPlace,
+                        Text = $"ауд. {r.Number} ({r.CountPlace} мест)"
+                    })
+                    .ToList();
+                roomCombo.ItemsSource = roomList;
+                if (roomList.Count > 0) roomCombo.SelectedIndex = 0;
+            };
+
+            sectorNameCombo.SelectionChanged += (_, _) => { fillPairs(); fillRooms(); };
+            pairCombo.SelectionChanged += (_, _) => fillRooms();
+            fillPairs();
+            fillRooms();
 
             sp.Children.Add(new TextBlock { Text = "Тип недели:", FontWeight = FontWeights.SemiBold });
             var typeWeekCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 6) };
@@ -416,7 +535,7 @@ namespace WPF
                 var groupScope = groupScopeCombo.SelectedItem is GroupScope gs ? gs : GroupScope.WholeGroup;
                 var pairType = pairTypeCombo.SelectedItem is PairType pt ? pt : PairType.PracticeTime;
 
-                if (!CanAdd(g, dayOfWeek, dayName, pairNumber, sectorName, ts, room)) return;
+                if (!CanAdd(g, dayOfWeek, dayName, pairNumber, sectorName, ts, room, typeWeek, groupScope)) return;
 
                 _rows.Add(new ScheduleRow
                 {
@@ -454,9 +573,11 @@ namespace WPF
         }
 
         private bool CanAdd(Group g, int dayOfWeek, string dayName, int pairNumber,
-            string sectorName, TsDisplay ts, RoomDisplay room)
+            string sectorName, TsDisplay ts, RoomDisplay room, TypeWeek typeWeek, GroupScope groupScope)
         {
-            if (_rows.Any(r => r.GroupId == g.Id && r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber))
+            if (_rows.Any(r => r.GroupId == g.Id && r.DayOfWeek == dayOfWeek
+                && r.PairNumber == pairNumber && r.TypeWeek == typeWeek
+                && r.GroupScope == groupScope))
             {
                 Logger.Warn($"Конфликт: у группы {g.Name} уже есть пара {dayOfWeek}/{pairNumber}");
                 MessageBox.Show($"У группы «{g.Name}» в {dayName}, {pairNumber} пара уже есть занятие.",
@@ -475,7 +596,8 @@ namespace WPF
             }
 
             var teacherConflict = _rows.FirstOrDefault(r =>
-                r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber && r.TeacherId == ts.TeacherId);
+                r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber
+                && r.TeacherId == ts.TeacherId && r.TypeWeek == typeWeek);
             if (teacherConflict != null)
             {
                 if (teacherConflict.RoomId != room.Id)
@@ -489,7 +611,8 @@ namespace WPF
 
                 int totalStudents = _rows
                     .Where(r => r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber &&
-                                r.TeacherId == ts.TeacherId && r.RoomId == room.Id)
+                                r.TeacherId == ts.TeacherId && r.RoomId == room.Id &&
+                                r.TypeWeek == typeWeek)
                     .Sum(r => r.GroupCount) + g.Count;
 
                 if (totalStudents > room.CountPlace)
@@ -504,7 +627,8 @@ namespace WPF
 
             var roomConflict = _rows.FirstOrDefault(r =>
                 r.DayOfWeek == dayOfWeek && r.PairNumber == pairNumber &&
-                r.RoomId == room.Id && r.TeacherId != ts.TeacherId);
+                r.RoomId == room.Id && r.TeacherId != ts.TeacherId &&
+                r.TypeWeek == typeWeek);
             if (roomConflict != null)
             {
                 Logger.Warn($"Конфликт аудитории {room.Number}");
@@ -590,7 +714,15 @@ namespace WPF
                             DayOfWeek = r.DayOfWeek,
                             TypeWeek = r.TypeWeek,
                             Date = date,
-                            PairType = r.PairType
+                            PairType = r.PairType,
+                            SubstitutionRooms = new List<SubstitutionRooms>
+                            {
+                                new SubstitutionRooms { RoomId = r.RoomId }
+                            },
+                            SubstitutionTeachers = new List<SubstitutionTeachers>
+                            {
+                                new SubstitutionTeachers { TeacherSubjectsId = r.TeacherSubjectId }
+                            }
                         };
                         var created = await _api.CreateSubstitutionAsync(model);
                         if (created != null) createdSubstitution++;
@@ -605,7 +737,15 @@ namespace WPF
                             DayOfWeek = r.DayOfWeek,
                             TypeWeek = r.TypeWeek,
                             Date = date,
-                            PairType = r.PairType
+                            PairType = r.PairType,
+                            ScheduleRooms = new List<ScheduleRooms>
+                            {
+                                new ScheduleRooms { RoomId = r.RoomId }
+                            },
+                            ScheduleTeachers = new List<ScheduleTeachers>
+                            {
+                                new ScheduleTeachers { TeacherSubjectsId = r.TeacherSubjectId }
+                            }
                         };
                         var created = await _api.CreateScheduleAsync(model);
                         if (created != null) createdSchedule++;
@@ -627,9 +767,6 @@ namespace WPF
             }
         }
 
-        /// <summary>
-        /// Экспорт в PDF в виде листа ПАТ: таблица «Пара × Группа» по курсам.
-        /// </summary>
         private void ExportPdf_Click(object sender, RoutedEventArgs e)
         {
             var cells = new List<ScheduleCell>();
@@ -641,6 +778,7 @@ namespace WPF
 
                 cells.Add(new ScheduleCell
                 {
+                    DayOfWeek = r.DayOfWeek,
                     CourseName = courseName,
                     GroupName = r.GroupName,
                     PairNumber = r.PairNumber,

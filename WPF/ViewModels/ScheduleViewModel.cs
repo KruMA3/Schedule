@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -77,12 +78,33 @@ namespace WPF.ViewModels
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки расписания", ex);
+                MessageBox.Show($"Ошибка загрузки расписания:\n{ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
+            if (NumberPair <= 0)
+            {
+                MessageBox.Show("Номер пары должен быть больше нуля.",
+                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (AcademicTerm <= 0)
+            {
+                MessageBox.Show("Номер семестра должен быть больше нуля.",
+                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (DayOfWeek < 1 || DayOfWeek > 7)
+            {
+                MessageBox.Show("День недели должен быть от 1 до 7.",
+                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             try
             {
                 if (IsEditMode && Selected != null)
@@ -94,7 +116,13 @@ namespace WPF.ViewModels
                     Selected.TypeWeek = TypeWeek;
                     Selected.Date = Date;
                     Selected.PairType = PairType;
-                    await _api.UpdateScheduleAsync(Selected.Id, Selected);
+                    var ok = await _api.UpdateScheduleAsync(Selected.Id, Selected);
+                    if (!ok)
+                    {
+                        MessageBox.Show("Не удалось обновить занятие.",
+                            "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
                     Logger.Info($"Занятие обновлено: Id={Selected.Id}");
                 }
                 else
@@ -118,6 +146,8 @@ namespace WPF.ViewModels
             catch (Exception ex)
             {
                 Logger.Error("Ошибка сохранения занятия", ex);
+                MessageBox.Show($"Ошибка сохранения занятия:\n{ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -132,7 +162,7 @@ namespace WPF.ViewModels
             TypeWeek = TypeWeek.EveryWeek;
             Date = DateTime.Today;
             PairType = PairType.PracticeTime;
-            IsEditMode = false; 
+            IsEditMode = false;
             FormTitle = "Новое занятие";
         }
 
@@ -140,16 +170,25 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
+
+            var confirm = MessageBox.Show(
+                $"Удалить занятие #{Selected.Id}?",
+                "Подтверждение", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
             try
             {
                 await _api.DeleteScheduleAsync(Selected.Id);
                 Logger.Info($"Занятие удалено: Id={Selected.Id}");
                 Items.Remove(Selected);
-                Selected = null; ResetForm();
+                Selected = null;
+                ResetForm();
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка удаления занятия", ex);
+                MessageBox.Show($"Не удалось удалить занятие:\n{ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

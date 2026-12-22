@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -62,7 +63,6 @@ namespace WPF.ViewModels
                 || s.TypeWeek.ToString().ToLower().Contains(q)
                 || s.Date.ToString("dd.MM.yyyy").Contains(q)
                 || s.PairType.ToString().ToLower().Contains(q);
-
         }
 
         public async Task LoadAsync()
@@ -78,12 +78,33 @@ namespace WPF.ViewModels
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки замен", ex);
+                MessageBox.Show($"Ошибка загрузки замен:\n{ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
+            if (NumberPair <= 0)
+            {
+                MessageBox.Show("Номер пары должен быть больше нуля.",
+                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (AcademicTerm <= 0)
+            {
+                MessageBox.Show("Номер семестра должен быть больше нуля.",
+                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (DayOfWeek < 1 || DayOfWeek > 7)
+            {
+                MessageBox.Show("День недели должен быть от 1 до 7.",
+                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
             try
             {
                 if (IsEditMode && Selected != null)
@@ -95,7 +116,13 @@ namespace WPF.ViewModels
                     Selected.TypeWeek = TypeWeek;
                     Selected.Date = Date;
                     Selected.PairType = PairType;
-                    await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
+                    var ok = await _api.UpdateSubstitutionAsync(Selected.Id, Selected);
+                    if (!ok)
+                    {
+                        MessageBox.Show("Не удалось обновить замену.",
+                            "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                        return;
+                    }
                     Logger.Info($"Замена обновлена: Id={Selected.Id}");
                 }
                 else
@@ -119,6 +146,8 @@ namespace WPF.ViewModels
             catch (Exception ex)
             {
                 Logger.Error("Ошибка сохранения замены", ex);
+                MessageBox.Show($"Ошибка сохранения замены:\n{ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -126,14 +155,14 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
-            NumberPair = 1; 
+            NumberPair = 1;
             AcademicTerm = 1;
             GroupScope = GroupScope.WholeGroup;
-            DayOfWeek = 1; 
+            DayOfWeek = 1;
             TypeWeek = TypeWeek.EveryWeek;
             Date = DateTime.Today;
-            PairType = PairType.PracticeTime; 
-            IsEditMode = false; 
+            PairType = PairType.PracticeTime;
+            IsEditMode = false;
             FormTitle = "Новая замена";
         }
 
@@ -141,16 +170,25 @@ namespace WPF.ViewModels
         private async Task DeleteAsync()
         {
             if (Selected == null) return;
+
+            var confirm = MessageBox.Show(
+                $"Удалить замену #{Selected.Id}?",
+                "Подтверждение", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
             try
             {
                 await _api.DeleteSubstitutionAsync(Selected.Id);
                 Logger.Info($"Замена удалена: Id={Selected.Id}");
                 Items.Remove(Selected);
-                Selected = null; ResetForm();
+                Selected = null;
+                ResetForm();
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка удаления замены", ex);
+                MessageBox.Show($"Не удалось удалить замену:\n{ex.Message}",
+                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

@@ -11,6 +11,12 @@ namespace WPF.Services
     {
         private const string FontFamily = "Lato";
 
+        static PdfExporter()
+        {
+            QuestPDF.Settings.License = LicenseType.Community;
+            QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
+        }
+
         public static void Export(string title, string[] headers, List<string[]> rows)
         {
             var save = new SaveFileDialog
@@ -79,10 +85,6 @@ namespace WPF.Services
             }
         }
 
-        /// <summary>
-        /// Экспорт расписания/замен в виде таблицы «Пара × Группа»,
-        /// группы сгруппированы по курсам (как лист ПАТ).
-        /// </summary>
         public static void ExportSchedule(
             string title,
             List<ScheduleCell> cells,
@@ -93,122 +95,132 @@ namespace WPF.Services
             {
                 Title = "Сохранить расписание в PDF",
                 Filter = "PDF-файл (*.pdf)|*.pdf",
-                FileName = $"Расписание_{generatedAt:yyyy-MM-dd_HH-mm}.pdf"
+                FileName = $"{(string.IsNullOrWhiteSpace(title) ? "Расписание" : title)}_{generatedAt:yyyy-MM-dd_HH-mm}.pdf"
             };
             if (save.ShowDialog() != true) return;
 
             try
             {
+                var daysNorm = days.Length >= 6
+                    ? days.Take(6).ToArray()
+                    : new[] { "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота" };
+
                 Document.Create(container =>
                 {
                     container.Page(page =>
                     {
                         page.Size(PageSizes.A4.Landscape());
-                        page.Margin(15);
-                        page.DefaultTextStyle(t => t.FontSize(8).FontFamily(FontFamily));
+                        page.Margin(12);
+                        page.DefaultTextStyle(t => t.FontSize(7).FontFamily(FontFamily));
 
                         page.Header().Column(col =>
                         {
                             col.Item().Row(row =>
                             {
-                                row.RelativeItem().Text("УТВЕРЖДАЮ:\nЗам. директора по учебной работе\n____________________ А.Б. Федоров")
-                                    .FontSize(8).LineHeight(1.2f);
+                                row.RelativeItem().Text(
+                                    "УТВЕРЖДАЮ:\nЗам. директора по учебной работе\n____________________ А.Б. Федоров")
+                                    .FontSize(7).LineHeight(1.15f);
+
                                 row.RelativeItem().AlignCenter().Column(c =>
                                 {
-                                    c.Item().Text("РАСПИСАНИЕ").FontSize(16).Bold().AlignCenter();
+                                    c.Item().Text("РАСПИСАНИЕ").FontSize(15).Bold().AlignCenter();
                                     c.Item().Text($"учебных занятий на {generatedAt:dd.MM.yyyy}")
-                                        .FontSize(11).AlignCenter();
-                                    c.Item().Text(title).FontSize(10).Italic().AlignCenter();
+                                        .FontSize(10).AlignCenter();
+                                    if (!string.IsNullOrWhiteSpace(title))
+                                        c.Item().Text(title).FontSize(9).Italic().AlignCenter();
                                 });
+
                                 row.RelativeItem().AlignRight()
                                     .Text($"Дата составления: {generatedAt:dd.MM.yyyy}")
-                                    .FontSize(8);
+                                    .FontSize(7);
                             });
-                            col.Item().PaddingTop(4).LineHorizontal(1);
+                            col.Item().PaddingTop(3).LineHorizontal(1);
                         });
 
-                        page.Content().PaddingTop(6).Column(root =>
+                        page.Content().PaddingTop(4).Column(root =>
                         {
-                            var courses = cells
-                                .Where(c => !string.IsNullOrWhiteSpace(c.CourseName))
-                                .Select(c => c.CourseName!)
-                                .Distinct()
-                                .OrderBy(c => c)
-                                .ToList();
-
-                            foreach (var course in courses)
+                            for (int d = 0; d < daysNorm.Length; d++)
                             {
-                                var courseCells = cells
-                                    .Where(c => c.CourseName == course)
-                                    .ToList();
+                                int dayOfWeek = d + 1;
+                                var dayCells = cells.Where(c => c.DayOfWeek == dayOfWeek).ToList();
 
-                                if (courseCells.Count == 0) continue;
+                                root.Item().PaddingTop(4).Text($"{daysNorm[d]}").FontSize(10).Bold();
 
-                                root.Item().PaddingTop(6).Text($"Курс {course}")
-                                    .FontSize(11).Bold();
-
-                                var groupsInCourse = courseCells
-                                    .Select(c => c.GroupName)
-                                    .Distinct()
-                                    .OrderBy(g => g)
-                                    .ToList();
-
-                                var pairNumbers = courseCells
-                                    .Select(c => c.PairNumber)
-                                    .Distinct()
-                                    .OrderBy(n => n)
-                                    .ToList();
-
-                                root.Item().PaddingTop(2).Table(t =>
+                                if (dayCells.Count == 0)
                                 {
-                                    t.ColumnsDefinition(c =>
-                                    {
-                                        c.RelativeColumn(0.6f);
-                                        foreach (var _ in groupsInCourse)
-                                            c.RelativeColumn(1.0f);
-                                    });
+                                    root.Item().PaddingTop(2).Text("— занятий нет —")
+                                        .FontSize(7).Italic();
+                                    continue;
+                                }
 
-                                    t.Header(h =>
+                                var courses = dayCells
+                                    .Select(c => c.CourseName ?? "")
+                                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                                    .Distinct().OrderBy(x => x).ToList();
+                                if (courses.Count == 0) courses.Add("");
+
+                                foreach (var course in courses)
+                                {
+                                    var courseCells = dayCells
+                                        .Where(c => (c.CourseName ?? "") == course).ToList();
+                                    if (courseCells.Count == 0) continue;
+
+                                    if (!string.IsNullOrWhiteSpace(course))
+                                        root.Item().PaddingTop(3).Text($"Курс {course}").FontSize(9).Bold();
+
+                                    var groupsInCourse = courseCells.Select(c => c.GroupName)
+                                        .Distinct().OrderBy(g => g).ToList();
+
+                                    int maxPair = courseCells.Max(c => c.PairNumber);
+                                    int pairsCount = Math.Max(7, maxPair);
+
+                                    root.Item().PaddingTop(2).Table(t =>
                                     {
-                                        h.Cell().Background(Colors.Grey.Lighten2)
-                                            .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                            .Padding(2).Text("№ пары").Bold().FontSize(7).AlignCenter();
-                                        foreach (var g in groupsInCourse)
+                                        t.ColumnsDefinition(c =>
+                                        {
+                                            c.RelativeColumn(0.55f);
+                                            foreach (var _ in groupsInCourse) c.RelativeColumn(1.0f);
+                                        });
+
+                                        t.Header(h =>
+                                        {
                                             h.Cell().Background(Colors.Grey.Lighten2)
                                                 .Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                                .Padding(2).Text(g).Bold().FontSize(7).AlignCenter();
-                                    });
+                                                .Padding(2).Text("№ пары").Bold().FontSize(6).AlignCenter();
+                                            foreach (var g in groupsInCourse)
+                                                h.Cell().Background(Colors.Grey.Lighten2)
+                                                    .Border(0.5f).BorderColor(Colors.Grey.Medium)
+                                                    .Padding(2).Text(g).Bold().FontSize(6).AlignCenter();
+                                        });
 
-                                    foreach (var pn in pairNumbers)
-                                    {
-                                        t.Cell().Border(0.5f).BorderColor(Colors.Grey.Medium)
-                                            .Padding(2).Text(pn.ToString()).FontSize(8).AlignCenter();
-
-                                        foreach (var g in groupsInCourse)
+                                        for (int pn = 1; pn <= pairsCount; pn++)
                                         {
-                                            var cell = courseCells.FirstOrDefault(c =>
-                                                c.GroupName == g && c.PairNumber == pn);
+                                            t.Cell().Border(0.5f).BorderColor(Colors.Grey.Medium)
+                                                .Padding(2).Text(pn.ToString()).FontSize(7).AlignCenter();
 
-                                            t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                                .Padding(2).Column(col =>
-                                                {
-                                                    if (cell == null)
+                                            foreach (var g in groupsInCourse)
+                                            {
+                                                var cell = courseCells.FirstOrDefault(c =>
+                                                    c.GroupName == g && c.PairNumber == pn);
+
+                                                t.Cell().Border(0.5f).BorderColor(Colors.Grey.Lighten2)
+                                                    .Padding(2).Column(col =>
                                                     {
-                                                        col.Item().Text("").FontSize(6);
-                                                        return;
-                                                    }
-
-                                                    col.Item().Text(cell.DisciplineName ?? "")
-                                                        .FontSize(6).Bold();
-                                                    col.Item().Text(cell.TeacherName ?? "")
-                                                        .FontSize(6);
-                                                    var roomLine = $"ауд. {cell.RoomNumber}" +
-                                                        (cell.IsSubstitution ? " (ЗАМЕНА)" : "");
-                                                    col.Item().Text(roomLine).FontSize(6);
-                                                });
+                                                        if (cell == null)
+                                                        {
+                                                            col.Item().Text("").FontSize(6);
+                                                            return;
+                                                        }
+                                                        col.Item().Text(cell.DisciplineName ?? "").FontSize(6).Bold();
+                                                        col.Item().Text(cell.TeacherName ?? "").FontSize(6);
+                                                        var roomLine = $"ауд. {cell.RoomNumber}" +
+                                                            (cell.IsSubstitution ? " (ЗАМЕНА)" : "");
+                                                        col.Item().Text(roomLine).FontSize(6);
+                                                    });
+                                            }
                                         }
-                                    }
-                                });
+                                    });
+                                }
                             }
                         });
 
@@ -232,11 +244,9 @@ namespace WPF.Services
         }
     }
 
-    /// <summary>
-    /// Ячейка для PDF: одна пара у одной группы.
-    /// </summary>
     public class ScheduleCell
     {
+        public int DayOfWeek { get; set; }
         public string? CourseName { get; set; }
         public string GroupName { get; set; } = "";
         public int PairNumber { get; set; }
