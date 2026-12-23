@@ -1,5 +1,6 @@
 ﻿using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
+using ScheduleGenerator.Models.Internal;
 
 
 namespace ScheduleGenerator.Preparation
@@ -29,7 +30,7 @@ namespace ScheduleGenerator.Preparation
 
                 AddRequirement(
                     assignment,
-                    LessonType.CourseWork,
+                    LessonType.Course,
                     assignment.CourseHours,
                     requirement);
             }
