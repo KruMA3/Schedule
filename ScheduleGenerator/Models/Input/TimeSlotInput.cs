@@ -1,34 +1,38 @@
-﻿namespace ScheduleGenerator.Models.Input
+﻿namespace ScheduleGenerator.Models.Input;
+
+/// <summary>
+/// Описывает доступный временной интервал,
+/// полученный из таблицы Sectors.
+/// </summary>
+public sealed class TimeSlotInput
 {
     /// <summary>
-    /// Описывает доступный временной интервал учебного дня,
-    /// в который может быть назначено занятие.
+    /// Уникальный идентификатор временного интервала.
     /// </summary>
-    public sealed class TimeSlotInput
-    {
-        /// <summary>
-        /// Уникальный идентификатор временного интервала.
-        /// </summary>
-        public required int Id { get; init; }
+    public required int Id { get; init; }
 
-        /// <summary>
-        /// День недели, к которому относится временной интервал.
-        /// </summary>
-        public required DayOfWeek DayOfWeek { get; init; }
+    /// <summary>
+    /// Название временного интервала.
+    /// </summary>
+    public required string Name { get; init; }
 
-        /// <summary>
-        /// Порядковый номер пары в течение учебного дня.
-        /// </summary>
-        public required int PairNumber { get; init; }
+    /// <summary>
+    /// Название сектора, к которому относится интервал.
+    /// </summary>
+    public required string SectorName { get; init; }
 
-        /// <summary>
-        /// Время начала учебного интервала.
-        /// </summary>
-        public required TimeOnly StartTime { get; init; }
+    /// <summary>
+    /// Номер пары, соответствующий временному интервалу.
+    /// </summary>
+    public required int NumberPair { get; init; }
 
-        /// <summary>
-        /// Время окончания учебного интервала.
-        /// </summary>
-        public required TimeOnly EndTime { get; init; }
-    }
+    /// <summary>
+    /// Время начала временного интервала.
+    /// </summary>
+    public required TimeOnly StartTime { get; init; }
+
+    /// <summary>
+    /// Время окончания временного интервала.
+    /// </summary>
+    public required TimeOnly EndTime { get; init; }
 }

@@ -97,11 +97,11 @@ public sealed class GenerationRequestValidator
             request.TimeSlots.All(slot =>
                 slot is not null &&
                 slot.Id > 0 &&
-                slot.PairNumber > 0 &&
-                Enum.IsDefined(slot.DayOfWeek) &&
-                slot.DayOfWeek != DayOfWeek.Sunday &&
+                slot.NumberPair > 0 &&
+                !string.IsNullOrWhiteSpace(slot.Name) &&
+                !string.IsNullOrWhiteSpace(slot.SectorName) &&
                 slot.StartTime < slot.EndTime),
-            "У каждого временного интервала должны быть корректные ID, день недели, номер пары и время. Воскресенье не допускается.");
+            "У каждого временного интервала должны быть корректные ID, название, название сектора и время начала и окончания.");
 
         // 9. Проверяем корректность учебной нагрузки.
         Ensure(
@@ -175,9 +175,6 @@ public sealed class GenerationRequestValidator
                 "предпочтений",
                 teacher.Id);
         }
-
-        // 14. Проверяем пересечения временных интервалов.
-        ValidateTimeSlotOverlaps(request.TimeSlots);
     }
 
     /// <summary>
@@ -213,33 +210,6 @@ public sealed class GenerationRequestValidator
         Ensure(
             ids.Distinct().Count() == ids.Count,
             $"В списке {referenceType} преподавателя с ID {teacherId} есть повторяющиеся ID временных интервалов.");
-    }
-
-    /// <summary>
-    /// Проверяет, что временные интервалы одного дня не пересекаются.
-    /// </summary>
-    private static void ValidateTimeSlotOverlaps(
-        IReadOnlyList<TimeSlotInput> timeSlots)
-    {
-        for (int i = 0; i < timeSlots.Count; i++)
-        {
-            for (int j = i + 1; j < timeSlots.Count; j++)
-            {
-                var first = timeSlots[i];
-                var second = timeSlots[j];
-
-                if (first.DayOfWeek != second.DayOfWeek)
-                    continue;
-
-                bool overlaps =
-                    first.StartTime < second.EndTime &&
-                    second.StartTime < first.EndTime;
-
-                Ensure(
-                    !overlaps,
-                    $"Временные интервалы с ID {first.Id} и {second.Id} пересекаются.");
-            }
-        }
     }
 
     /// <summary>

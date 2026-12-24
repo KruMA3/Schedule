@@ -1,0 +1,217 @@
+﻿using ScheduleGenerator.Calendar;
+
+namespace ScheduleGenerator.Test;
+
+public class StudyCalendarServiceTests
+{
+    [Fact]
+    public void Build_SemesterStartsOnMonday_ReturnsOneWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 7);
+        var semesterEnd = new DateOnly(2026, 9, 13);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Single(calendar.Weeks);
+
+        var week = calendar.Weeks[0];
+
+        Assert.Equal(1, week.Number);
+        Assert.Equal(semesterStart, week.DateStart);
+        Assert.Equal(semesterEnd, week.DateEnd);
+        Assert.False(week.IsEven);
+    }
+
+    [Fact]
+    public void Build_SemesterStartsOnWednesday_ReturnsOneWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 9);
+        var semesterEnd = new DateOnly(2026, 9, 13);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Single(calendar.Weeks);
+
+        var week = calendar.Weeks[0];
+
+        Assert.Equal(1, week.Number);
+        Assert.Equal(semesterStart, week.DateStart);
+        Assert.Equal(semesterEnd, week.DateEnd);
+        Assert.False(week.IsEven);
+    }
+
+    [Fact]
+    public void Build_SemesterStartOnMonday_EndOnSecondWeek_ReturnTwoWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 7);
+        var semesterEnd = new DateOnly(2026, 9, 18);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Equal(2, calendar.Weeks.Count);
+
+        var week1 = calendar.Weeks[0];
+
+        Assert.Equal(1, week1.Number);
+        Assert.Equal(semesterStart, week1.DateStart);
+        Assert.Equal(new DateOnly(2026, 9, 13), week1.DateEnd);
+        Assert.False(week1.IsEven);
+
+        var week2 = calendar.Weeks[1];
+
+        Assert.Equal(2, week2.Number);
+        Assert.Equal(new DateOnly(2026, 9, 14), week2.DateStart);
+        Assert.Equal(semesterEnd, week2.DateEnd);
+        Assert.True(week2.IsEven);
+    }
+
+    [Fact]
+    public void Build_SemesterStartOnMonday_EndOnMonday_ReturnOneWeekk()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 7);
+        var semesterEnd = new DateOnly(2026, 9,7);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Single(calendar.Weeks);
+
+        var week = calendar.Weeks[0];
+
+        Assert.Equal(1, week.Number);
+        Assert.Equal(semesterStart, week.DateStart);
+        Assert.Equal(semesterEnd, week.DateEnd);
+        Assert.False(week.IsEven);
+    }
+
+    [Fact]
+    public void Build_SemesterContainsOnlySunday_ReturnsOneCalendarWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 13);
+        var semesterEnd = new DateOnly(2026, 9, 13);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Single(calendar.Weeks);
+
+        var week = calendar.Weeks[0];
+
+        Assert.Equal(1, week.Number);
+        Assert.Equal(semesterStart, week.DateStart);
+        Assert.Equal(semesterEnd, week.DateEnd);
+        Assert.False(week.IsEven);
+    }
+
+    [Fact]
+    public void Build_SemesterStartsOnMonday_ReturnsTwoWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 12, 28);
+        var semesterEnd = new DateOnly(2027, 1, 10);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Equal(2, calendar.Weeks.Count);
+
+        var week1 = calendar.Weeks[0];
+
+        Assert.Equal(1, week1.Number);
+        Assert.Equal(semesterStart, week1.DateStart);
+        Assert.Equal(new DateOnly(2027, 1, 3), week1.DateEnd);
+        Assert.False(week1.IsEven);
+
+        var week2 = calendar.Weeks[1];
+
+        Assert.Equal(2, week2.Number);
+        Assert.Equal(new DateOnly(2027, 1, 4), week2.DateStart);
+        Assert.Equal(semesterEnd, week2.DateEnd);
+        Assert.True(week2.IsEven);
+    }
+
+    [Fact]
+    public void Build_SemesterStartsOnMonday_ReturnsThreeWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 7);
+        var semesterEnd = new DateOnly(2026, 9, 27);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Equal(3, calendar.Weeks.Count);
+
+        var week1 = calendar.Weeks[0];
+
+        Assert.Equal(1, week1.Number);
+        Assert.False(week1.IsEven);
+
+        var week2 = calendar.Weeks[1];
+
+        Assert.Equal(2, week2.Number);
+        Assert.True(week2.IsEven);
+
+        var week3 = calendar.Weeks[2];
+
+        Assert.Equal(3, week3.Number);
+        Assert.False(week3.IsEven);
+    }
+
+    [Fact]
+    public void Build_StartDateLaterThanEndDate_ThrowsArgumentException()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 14);
+        var semesterEnd = new DateOnly(2026, 9, 13);
+
+        Assert.Throws<ArgumentException>(() =>
+            service.Build(semesterStart, semesterEnd));
+    }
+
+    [Fact]
+    public void Build_WeeksAreContinuous_ReturnsWeeksWithoutGapsOrOverlaps()
+    {
+        var service = new StudyCalendarService();
+
+        var semesterStart = new DateOnly(2026, 9, 9);
+        var semesterEnd = new DateOnly(2026, 9, 25);
+
+        var calendar = service.Build(semesterStart, semesterEnd);
+
+        Assert.Equal(3, calendar.Weeks.Count);
+
+        for (int i = 0; i < calendar.Weeks.Count - 1; i++)
+        {
+            Assert.Equal(
+                calendar.Weeks[i].DateEnd.AddDays(1),
+                calendar.Weeks[i + 1].DateStart);
+        }
+    }
+
+    [Fact]
+    public void FindWeek_DateAtWeekStart_ReturnsCorrectWeek()
+    {
+        var service = new StudyCalendarService();
+
+        var calendar = service.Build(
+            new DateOnly(2026, 9, 7),
+            new DateOnly(2026, 9, 20));
+
+        var date = new DateOnly(2026, 9, 7);
+
+        var week = calendar.FindWeek(date);
+
+        Assert.NotNull(week);
+        Assert.Equal(1, week.Number);
+    }
+}
