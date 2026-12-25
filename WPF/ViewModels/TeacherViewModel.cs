@@ -1,13 +1,18 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Data;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Share.Models;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Data;
 using WPF.Services;
 
 namespace WPF.ViewModels
 {
+    /// <summary>
+    /// ViewModel страницы «Преподаватели». Только просмотр и синхронизация с внешним API.
+    /// </summary>
     public partial class TeacherViewModel : ObservableObject
     {
         private readonly ApiClient _api;
@@ -16,13 +21,8 @@ namespace WPF.ViewModels
         public ICollectionView View { get; }
 
         [ObservableProperty] private Teacher? selected;
-        [ObservableProperty] private string firstName = "";
-        [ObservableProperty] private string middleName = "";
-        [ObservableProperty] private string lastName = "";
-        [ObservableProperty] private int roleId = 1;
         [ObservableProperty] private string searchText = "";
-        [ObservableProperty] private bool isEditMode;
-        [ObservableProperty] private string formTitle = "Новый преподаватель";
+        [ObservableProperty] private bool isBusy;
 
         public TeacherViewModel(ApiClient api)
         {
@@ -32,17 +32,6 @@ namespace WPF.ViewModels
         }
 
         partial void OnSearchTextChanged(string value) => View.Refresh();
-
-        partial void OnSelectedChanged(Teacher? value)
-        {
-            if (value == null) return;
-            FirstName = value.FirstName;
-            MiddleName = value.MiddleName;
-            LastName = value.LastName;
-            RoleId = value.RoleId;
-            IsEditMode = true;
-            FormTitle = $"Редактирование преподавателя #{value.Id}";
-        }
 
         private bool FilterItem(object obj)
         {
@@ -64,71 +53,46 @@ namespace WPF.ViewModels
                 View.Refresh();
                 Logger.Info($"Преподаватели загружены: {Items.Count}");
             }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при загрузке преподавателей", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки преподавателей", ex);
+                MessageBox.Show($"Ошибка загрузки:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         [RelayCommand]
-        private async Task SaveAsync()
+        private async Task SynchronizeAsync()
         {
-            if (string.IsNullOrWhiteSpace(LastName)) return;
             try
             {
-                if (IsEditMode && Selected != null)
+                var result = await _api.SynchronizeTeachersAsync();
+                if (result != null)
                 {
-                    Selected.FirstName = FirstName;
-                    Selected.MiddleName = MiddleName;
-                    Selected.LastName = LastName;
-                    Selected.RoleId = RoleId;
-                    await _api.UpdateTeacherAsync(Selected.Id, Selected);
-                    Logger.Info($"Преподаватель обновлён: Id={Selected.Id}");
+                    Logger.Info($"Синхронизация: added={result.Added}, updated={result.Updated}, skipped={result.Skipped}");
+                    MessageBox.Show(
+                        $"Синхронизация завершена.\nДобавлено: {result.Added}\nОбновлено: {result.Updated}\nПропущено: {result.Skipped}",
+                        "Синхронизация", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                else
-                {
-                    var created = await _api.CreateTeacherAsync(new Teacher
-                    {
-                        FirstName = FirstName,
-                        MiddleName = MiddleName,
-                        LastName = LastName,
-                        RoleId = RoleId
-                    });
-                    if (created != null) Items.Add(created);
-                    Logger.Info($"Преподаватель создан: Id={created?.Id}");
-                }
-                ResetForm();
-                View.Refresh();
+                await LoadAsync();
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при синхронизации преподавателей", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
-                Logger.Error("Ошибка сохранения преподавателя", ex);
-            }
-        }
-
-        [RelayCommand] private void Reset() { Selected = null; ResetForm(); }
-
-        private void ResetForm()
-        {
-            FirstName = ""; MiddleName = ""; LastName = "";
-            RoleId = 1;
-            IsEditMode = false; FormTitle = "Новый преподаватель";
-        }
-
-        [RelayCommand]
-        private async Task DeleteAsync()
-        {
-            if (Selected == null) return;
-            try
-            {
-                await _api.DeleteTeacherAsync(Selected.Id);
-                Logger.Info($"Преподаватель удалён: Id={Selected.Id}");
-                Items.Remove(Selected);
-                Selected = null; ResetForm();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("Ошибка удаления преподавателя", ex);
+                Logger.Error("Ошибка синхронизации преподавателей", ex);
+                MessageBox.Show($"Ошибка синхронизации:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

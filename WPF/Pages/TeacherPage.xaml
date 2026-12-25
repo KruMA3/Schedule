@@ -10,23 +10,12 @@
         </Grid.RowDefinitions>
 
         <Border Grid.Row="0" Style="{StaticResource Card}">
-            <StackPanel>
-                <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="13"
-                           Foreground="#0D47A1" Margin="0,0,0,6"/>
-                <WrapPanel Orientation="Horizontal">
-                    <TextBlock Text="Фамилия:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="120" Margin="0,0,12,4" Text="{Binding LastName}"/>
-                    <TextBlock Text="Имя:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="120" Margin="0,0,12,4" Text="{Binding FirstName}"/>
-                    <TextBlock Text="Отчество:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="120" Margin="0,0,12,4" Text="{Binding MiddleName}"/>
-                    <TextBlock Text="RoleId:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding RoleId}"/>
-                    <Button Content="Добавить" Style="{StaticResource BtnAdd}" Command="{Binding SaveCommand}"/>
-                    <Button Content="Сброс" Style="{StaticResource BtnBlue}" Command="{Binding ResetCommand}"/>
-                    <Button Content="Удалить" Style="{StaticResource BtnDelete}" Command="{Binding DeleteCommand}"/>
-                </WrapPanel>
-            </StackPanel>
+            <WrapPanel Orientation="Horizontal">
+                <TextBlock Text="Преподаватели" FontWeight="SemiBold" FontSize="13"
+                           Foreground="#0D47A1" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <Button Content="Синхронизировать" Style="{StaticResource BtnAdd}"
+                        Command="{Binding SynchronizeCommand}"/>
+            </WrapPanel>
         </Border>
 
         <Border Grid.Row="1" Style="{StaticResource Card}">
@@ -45,7 +34,8 @@
                 <DataGridTextColumn Header="Фамилия" Binding="{Binding LastName}" Width="130"/>
                 <DataGridTextColumn Header="Имя" Binding="{Binding FirstName}" Width="120"/>
                 <DataGridTextColumn Header="Отчество" Binding="{Binding MiddleName}" Width="130"/>
-                <DataGridTextColumn Header="RoleId" Binding="{Binding RoleId}" Width="*"/>
+                <DataGridTextColumn Header="RoleId" Binding="{Binding RoleId}" Width="80"/>
+                <DataGridTextColumn Header="ExternalId" Binding="{Binding ExternalId}" Width="*"/>
             </DataGrid.Columns>
         </DataGrid>
     </Grid>

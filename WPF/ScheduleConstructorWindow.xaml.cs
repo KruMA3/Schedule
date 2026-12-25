@@ -1,9 +1,10 @@
-﻿using System.Collections.ObjectModel;
+﻿using Share.Enum;
+using Share.Models;
+using System.Collections.ObjectModel;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Share.Enum;
-using Share.Models;
 using WPF.Services;
 
 namespace WPF
@@ -137,38 +138,54 @@ namespace WPF
                 _disciplines = await _api.GetDisciplinesAsync() ?? new();
 
                 _rows.Clear();
-                if (_isSubstitutionMode)
-                    BuildRowsFromDb(_existingSubstitutions);
-                else
-                    BuildRowsFromDb(_existingSchedule);
+                int skipped = _isSubstitutionMode
+                    ? BuildRowsFromDb(_existingSubstitutions)
+                    : BuildRowsFromDb(_existingSchedule);
                 Build();
 
                 Logger.Info($"Конструктор загружен: групп={_groups.Count}, секторов={_allSectors.Count}, " +
                             $"связок={_teacherSubjects.Count}, аудиторий={_rooms.Count}, " +
-                            $"занятий={_existingSchedule.Count}, замен={_existingSubstitutions.Count}");
+                            $"занятий={_existingSchedule.Count}, замен={_existingSubstitutions.Count}, " +
+                            $"строк={_rows.Count}, пропущено={skipped}");
+
+                if (_rows.Count == 0)
+                {
+                    MessageBox.Show(
+                        "Данные для отображения не загружены.\n" +
+                        "Проверьте, что REST API запущен, БД доступна, а у занятий заполнены связи " +
+                        "(преподаватель/дисциплина/аудитория).",
+                        "Загрузка", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при загрузке конструктора", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Загрузка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки конструктора расписания", ex);
-                MessageBox.Show($"Ошибка загрузки: {ex.Message}", "Ошибка",
+                MessageBox.Show($"Ошибка загрузки:\n{ex.Message}", "Ошибка",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        private void BuildRowsFromDb(IEnumerable<Schedule> schedules)
+        private int BuildRowsFromDb(IEnumerable<Schedule> schedules)
         {
+            int skipped = 0;
             foreach (var s in schedules)
             {
-                var tsId = s.ScheduleTeachers.FirstOrDefault()?.TeacherSubjectsId ?? 0;
+                var tsId = s.ScheduleTeachers?.FirstOrDefault()?.TeacherSubjectsId ?? 0;
                 var ts = _teacherSubjects.FirstOrDefault(x => x.Id == tsId);
-                if (ts == null) continue;
+                if (ts == null) { skipped++; Logger.Warn($"Пропуск Schedule #{s.Id}: нет TeacherSubjects #{tsId}"); continue; }
 
                 var g = _groups.FirstOrDefault(x => x.Id == ts.GroupId);
-                if (g == null) continue;
+                if (g == null) { skipped++; Logger.Warn($"Пропуск Schedule #{s.Id}: нет Group #{ts.GroupId}"); continue; }
 
                 var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
                 var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplinesId);
-                var roomId = s.ScheduleRooms.FirstOrDefault()?.RoomId ?? 0;
+                var roomId = s.ScheduleRooms?.FirstOrDefault()?.RoomId ?? 0;
                 var room = _rooms.FirstOrDefault(r => r.Id == roomId);
                 var sector = room != null ? _allSectors.FirstOrDefault(x => x.Id == room.SectorsId) : null;
 
@@ -194,22 +211,24 @@ namespace WPF
                     IsSubstitution = false
                 });
             }
+            return skipped;
         }
 
-        private void BuildRowsFromDb(IEnumerable<Substitution> substitutions)
+        private int BuildRowsFromDb(IEnumerable<Substitution> substitutions)
         {
+            int skipped = 0;
             foreach (var s in substitutions)
             {
-                var tsId = s.SubstitutionTeachers.FirstOrDefault()?.TeacherSubjectsId ?? 0;
+                var tsId = s.SubstitutionTeachers?.FirstOrDefault()?.TeacherSubjectsId ?? 0;
                 var ts = _teacherSubjects.FirstOrDefault(x => x.Id == tsId);
-                if (ts == null) continue;
+                if (ts == null) { skipped++; Logger.Warn($"Пропуск Substitution #{s.Id}: нет TeacherSubjects #{tsId}"); continue; }
 
                 var g = _groups.FirstOrDefault(x => x.Id == ts.GroupId);
-                if (g == null) continue;
+                if (g == null) { skipped++; Logger.Warn($"Пропуск Substitution #{s.Id}: нет Group #{ts.GroupId}"); continue; }
 
                 var teacher = _teachers.FirstOrDefault(t => t.Id == ts.TeacherId);
                 var discipline = _disciplines.FirstOrDefault(d => d.Id == ts.DisciplinesId);
-                var roomId = s.SubstitutionRooms.FirstOrDefault()?.RoomId ?? 0;
+                var roomId = s.SubstitutionRooms?.FirstOrDefault()?.RoomId ?? 0;
                 var room = _rooms.FirstOrDefault(r => r.Id == roomId);
                 var sector = room != null ? _allSectors.FirstOrDefault(x => x.Id == room.SectorsId) : null;
 
@@ -235,6 +254,7 @@ namespace WPF
                     IsSubstitution = true
                 });
             }
+            return skipped;
         }
 
         private static string BuildTeacherName(Teacher? teacher)
@@ -357,8 +377,15 @@ namespace WPF
                     Margin = new Thickness(2, 0, 0, 0),
                     HorizontalAlignment = HorizontalAlignment.Right
                 };
-                removeBtn.Click += (_, _) =>
+                removeBtn.Click += async (_, _) =>
                 {
+                    var confirm = MessageBox.Show(
+                        $"Удалить пару «{r.PairNumber} пара ({r.SectorName}) | {r.TeacherName} | ауд. {r.RoomNumber}»?\n" +
+                        "Запись также будет удалена из БД.",
+                        "Удаление", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                    if (confirm != MessageBoxResult.Yes) return;
+
+                    await DeleteRowFromDbAsync(r);
                     _rows.Remove(r);
                     Logger.Info($"Удалена пара: {r.GroupName}, {r.DayName}, {r.PairNumber}");
                     Build();
@@ -690,6 +717,7 @@ namespace WPF
 
             int createdSchedule = 0;
             int createdSubstitution = 0;
+            var errors = new List<string>();
 
             try
             {
@@ -698,71 +726,132 @@ namespace WPF
                     var date = _weekStart.AddDays(r.DayOfWeek - 1);
                     if (date.Year < 1000)
                     {
-                        Logger.Error($"Некорректная дата: {date:yyyy-MM-dd}");
-                        MessageBox.Show($"Некорректная дата: {date:yyyy-MM-dd}. Выберите неделю.",
-                            "Ошибка даты", MessageBoxButton.OK, MessageBoxImage.Warning);
-                        return;
+                        errors.Add($"{r.GroupName} / {r.DayName} / {r.PairNumber} пара: некорректная дата {date:yyyy-MM-dd}");
+                        continue;
                     }
 
-                    if (r.IsSubstitution)
+                    try
                     {
-                        var model = new Substitution
+                        if (r.IsSubstitution)
                         {
-                            NumberPair = r.PairNumber,
-                            AcademicTerm = 1,
-                            GroupScope = r.GroupScope,
-                            DayOfWeek = r.DayOfWeek,
-                            TypeWeek = r.TypeWeek,
-                            Date = date,
-                            PairType = r.PairType,
-                            SubstitutionRooms = new List<SubstitutionRooms>
+                            var model = new Substitution
                             {
-                                new SubstitutionRooms { RoomId = r.RoomId }
-                            },
-                            SubstitutionTeachers = new List<SubstitutionTeachers>
+                                NumberPair = r.PairNumber,
+                                AcademicTerm = 1,
+                                GroupScope = r.GroupScope,
+                                DayOfWeek = r.DayOfWeek,
+                                TypeWeek = r.TypeWeek,
+                                Date = date,
+                                PairType = r.PairType,
+                                SubstitutionRooms = new List<SubstitutionRooms> { new SubstitutionRooms { RoomId = r.RoomId } },
+                                SubstitutionTeachers = new List<SubstitutionTeachers> { new SubstitutionTeachers { TeacherSubjectsId = r.TeacherSubjectId } }
+                            };
+                            var created = await _api.CreateSubstitutionAsync(model);
+                            if (created != null) createdSubstitution++;
+                        }
+                        else
+                        {
+                            var model = new Schedule
                             {
-                                new SubstitutionTeachers { TeacherSubjectsId = r.TeacherSubjectId }
-                            }
-                        };
-                        var created = await _api.CreateSubstitutionAsync(model);
-                        if (created != null) createdSubstitution++;
+                                NumberPair = r.PairNumber,
+                                AcademicTerm = 1,
+                                GroupScope = r.GroupScope,
+                                DayOfWeek = r.DayOfWeek,
+                                TypeWeek = r.TypeWeek,
+                                Date = date,
+                                PairType = r.PairType,
+                                ScheduleRooms = new List<ScheduleRooms> { new ScheduleRooms { RoomId = r.RoomId } },
+                                ScheduleTeachers = new List<ScheduleTeachers> { new ScheduleTeachers { TeacherSubjectsId = r.TeacherSubjectId } }
+                            };
+                            var created = await _api.CreateScheduleAsync(model);
+                            if (created != null) createdSchedule++;
+                        }
                     }
-                    else
+                    catch (Exception ex)
                     {
-                        var model = new Schedule
-                        {
-                            NumberPair = r.PairNumber,
-                            AcademicTerm = 1,
-                            GroupScope = r.GroupScope,
-                            DayOfWeek = r.DayOfWeek,
-                            TypeWeek = r.TypeWeek,
-                            Date = date,
-                            PairType = r.PairType,
-                            ScheduleRooms = new List<ScheduleRooms>
-                            {
-                                new ScheduleRooms { RoomId = r.RoomId }
-                            },
-                            ScheduleTeachers = new List<ScheduleTeachers>
-                            {
-                                new ScheduleTeachers { TeacherSubjectsId = r.TeacherSubjectId }
-                            }
-                        };
-                        var created = await _api.CreateScheduleAsync(model);
-                        if (created != null) createdSchedule++;
+                        errors.Add($"{r.GroupName} / {r.DayName} / {r.PairNumber} пара: {ex.Message}");
                     }
                 }
 
-                Logger.Info($"Сохранено: расписание={createdSchedule}, замены={createdSubstitution}");
-                MessageBox.Show(
-                    $"Создано: расписание — {createdSchedule}, замены — {createdSubstitution}",
-                    "Сохранение", MessageBoxButton.OK, MessageBoxImage.Information);
+                Logger.Info($"Сохранено: расписание={createdSchedule}, замены={createdSubstitution}, ошибок={errors.Count}");
+
+                if (errors.Count == 0)
+                {
+                    MessageBox.Show(
+                        $"Создано: расписание — {createdSchedule}, замены — {createdSubstitution}",
+                        "Сохранение", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+                else
+                {
+                    MessageBox.Show(
+                        $"Создано: расписание — {createdSchedule}, замены — {createdSubstitution}\n" +
+                        $"Ошибок: {errors.Count}\n\n" + string.Join("\n", errors),
+                        "Сохранение (с ошибками)", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
 
                 await LoadAsync();
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка сохранения расписания/замен", ex);
-                MessageBox.Show($"Ошибка сохранения: {ex.Message}", "Ошибка",
+                MessageBox.Show($"Ошибка сохранения:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private async Task DeleteRowFromDbAsync(ScheduleRow row)
+        {
+            try
+            {
+                if (row.IsSubstitution)
+                {
+                    var subs = await _api.GetSubstitutionsAsync() ?? new();
+                    var target = subs.FirstOrDefault(s =>
+                        s.DayOfWeek == row.DayOfWeek &&
+                        s.NumberPair == row.PairNumber &&
+                        s.Date.Date == _weekStart.AddDays(row.DayOfWeek - 1).Date);
+
+                    if (target == null)
+                    {
+                        MessageBox.Show("Замена не найдена в БД.", "Удаление",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+
+                    await _api.DeleteSubstitutionAsync(target.Id);
+                    Logger.Info($"Замена удалена из БД: Id={target.Id}");
+                }
+                else
+                {
+                    var schedules = await _api.GetScheduleAsync() ?? new();
+                    var target = schedules.FirstOrDefault(s =>
+                        s.DayOfWeek == row.DayOfWeek &&
+                        s.NumberPair == row.PairNumber &&
+                        s.Date.Date == _weekStart.AddDays(row.DayOfWeek - 1).Date);
+
+                    if (target == null)
+                    {
+                        MessageBox.Show("Занятие не найдено в БД.", "Удаление",
+                            MessageBoxButton.OK, MessageBoxImage.Information);
+                        return;
+                    }
+
+                    await _api.DeleteScheduleAsync(target.Id);
+                    Logger.Info($"Занятие удалено из БД: Id={target.Id}");
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при удалении из БД", ex);
+                MessageBox.Show(
+                    $"Не удалось удалить запись из БД:\n{ex.Message}\n\n" +
+                    "Возможно, на запись ссылаются связанные таблицы (RESTRICT).",
+                    "Удаление", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка удаления из БД", ex);
+                MessageBox.Show($"Ошибка удаления:\n{ex.Message}", "Удаление",
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

@@ -6,6 +6,9 @@ using Share.Models;
 
 namespace WPF.Services
 {
+    /// <summary>
+    /// HTTP-клиент для взаимодействия WPF-приложения с REST API.
+    /// </summary>
     public class ApiClient
     {
         private readonly HttpClient _http;
@@ -22,11 +25,19 @@ namespace WPF.Services
             Logger.Info($"ApiClient создан, baseUrl={baseUrl}");
         }
 
-        private async Task<T?> SendAsync<T>(Func<Task<T?>> action, string name)
+
+        private async Task<T?> GetAsync<T>(string url, string name)
         {
             try
             {
-                var result = await action();
+                var resp = await _http.GetAsync(url);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var body = await resp.Content.ReadAsStringAsync();
+                    Logger.Warn($"{name} — {(int)resp.StatusCode} {resp.StatusCode}: {body}");
+                    throw new HttpRequestException(ExtractMessage(body, (int)resp.StatusCode));
+                }
+                var result = await resp.Content.ReadFromJsonAsync<T>(JsonOptions);
                 Logger.Info($"{name} — OK");
                 return result;
             }
@@ -37,12 +48,19 @@ namespace WPF.Services
             }
         }
 
-        private async Task<bool> SendBoolAsync(Func<Task<bool>> action, string name)
+        private async Task<T?> PostAsync<T>(string url, object model, string name)
         {
             try
             {
-                var result = await action();
-                Logger.Info($"{name} — {(result ? "OK" : "неуспех")}");
+                var resp = await _http.PostAsJsonAsync(url, model, JsonOptions);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var body = await resp.Content.ReadAsStringAsync();
+                    Logger.Warn($"{name} — {(int)resp.StatusCode} {resp.StatusCode}: {body}");
+                    throw new HttpRequestException(ExtractMessage(body, (int)resp.StatusCode));
+                }
+                var result = await resp.Content.ReadFromJsonAsync<T>(JsonOptions);
+                Logger.Info($"{name} — OK");
                 return result;
             }
             catch (Exception ex)
@@ -52,11 +70,38 @@ namespace WPF.Services
             }
         }
 
-        private async Task SendVoidAsync(Func<Task> action, string name)
+        private async Task<bool> PutAsync(string url, object model, string name)
         {
             try
             {
-                await action();
+                var resp = await _http.PutAsJsonAsync(url, model, JsonOptions);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var body = await resp.Content.ReadAsStringAsync();
+                    Logger.Warn($"{name} — {(int)resp.StatusCode} {resp.StatusCode}: {body}");
+                    throw new HttpRequestException(ExtractMessage(body, (int)resp.StatusCode));
+                }
+                Logger.Info($"{name} — OK");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"{name} — ошибка", ex);
+                throw;
+            }
+        }
+
+        private async Task DeleteAsync(string url, string name)
+        {
+            try
+            {
+                var resp = await _http.DeleteAsync(url);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var body = await resp.Content.ReadAsStringAsync();
+                    Logger.Warn($"{name} — {(int)resp.StatusCode} {resp.StatusCode}: {body}");
+                    throw new HttpRequestException(ExtractMessage(body, (int)resp.StatusCode));
+                }
                 Logger.Info($"{name} — OK");
             }
             catch (Exception ex)
@@ -65,181 +110,140 @@ namespace WPF.Services
                 throw;
             }
         }
+
+        private static string ExtractMessage(string body, int status)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("message", out var m))
+                    return m.GetString() ?? $"Ошибка {(status)}";
+            }
+            catch { }
+            return string.IsNullOrWhiteSpace(body) ? $"Ошибка {(status)}" : body;
+        }
+
 
         public Task<List<Disciplines>?> GetDisciplinesAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Disciplines>>("api/Disciplines", JsonOptions),
-                "GET api/Disciplines");
+            => GetAsync<List<Disciplines>>("api/Disciplines", "GET api/Disciplines");
 
         public Task<Disciplines?> CreateDisciplineAsync(Disciplines model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Disciplines", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Disciplines>(JsonOptions);
-            }, "POST api/Disciplines");
+            => PostAsync<Disciplines>("api/Disciplines", model, "POST api/Disciplines");
 
         public Task<bool> UpdateDisciplineAsync(int id, Disciplines model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Disciplines/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Disciplines/{id}");
+            => PutAsync($"api/Disciplines/{id}", model, $"PUT api/Disciplines/{id}");
 
         public Task DeleteDisciplineAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Disciplines/{id}"),
-                $"DELETE api/Disciplines/{id}");
+            => DeleteAsync($"api/Disciplines/{id}", $"DELETE api/Disciplines/{id}");
+
 
         public Task<List<Group>?> GetGroupsAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Group>>("api/Group", JsonOptions),
-                "GET api/Group");
+            => GetAsync<List<Group>>("api/Group", "GET api/Group");
 
         public Task<Group?> CreateGroupAsync(Group model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Group", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Group>(JsonOptions);
-            }, "POST api/Group");
+            => PostAsync<Group>("api/Group", model, "POST api/Group");
 
         public Task<bool> UpdateGroupAsync(int id, Group model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Group/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Group/{id}");
+            => PutAsync($"api/Group/{id}", model, $"PUT api/Group/{id}");
 
         public Task DeleteGroupAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Group/{id}"),
-                $"DELETE api/Group/{id}");
+            => DeleteAsync($"api/Group/{id}", $"DELETE api/Group/{id}");
+
 
         public Task<List<Rooms>?> GetRoomsAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Rooms>>("api/Rooms", JsonOptions),
-                "GET api/Rooms");
+            => GetAsync<List<Rooms>>("api/Rooms", "GET api/Rooms");
 
         public Task<Rooms?> CreateRoomAsync(Rooms model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Rooms", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Rooms>(JsonOptions);
-            }, "POST api/Rooms");
+            => PostAsync<Rooms>("api/Rooms", model, "POST api/Rooms");
 
         public Task<bool> UpdateRoomAsync(int id, Rooms model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Rooms/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Rooms/{id}");
+            => PutAsync($"api/Rooms/{id}", model, $"PUT api/Rooms/{id}");
 
         public Task DeleteRoomAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Rooms/{id}"),
-                $"DELETE api/Rooms/{id}");
+            => DeleteAsync($"api/Rooms/{id}", $"DELETE api/Rooms/{id}");
 
-        public Task<List<Teacher>?> GetTeachersAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Teacher>>("api/Teacher", JsonOptions),
-                "GET api/Teacher");
-
-        public Task<Teacher?> CreateTeacherAsync(Teacher model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Teacher", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Teacher>(JsonOptions);
-            }, "POST api/Teacher");
-
-        public Task<bool> UpdateTeacherAsync(int id, Teacher model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Teacher/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Teacher/{id}");
-
-        public Task DeleteTeacherAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Teacher/{id}"),
-                $"DELETE api/Teacher/{id}");
-
-        public Task<List<Schedule>?> GetScheduleAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Schedule>>("api/Schedule", JsonOptions),
-                "GET api/Schedule");
-
-        public Task<Schedule?> CreateScheduleAsync(Schedule model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Schedule", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Schedule>(JsonOptions);
-            }, "POST api/Schedule");
-
-        public Task<bool> UpdateScheduleAsync(int id, Schedule model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Schedule/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Schedule/{id}");
-
-        public Task DeleteScheduleAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Schedule/{id}"),
-                $"DELETE api/Schedule/{id}");
-
-        public Task<List<Substitution>?> GetSubstitutionsAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Substitution>>("api/Substitution", JsonOptions),
-                "GET api/Substitution");
-
-        public Task<Substitution?> CreateSubstitutionAsync(Substitution model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Substitution", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Substitution>(JsonOptions);
-            }, "POST api/Substitution");
-
-        public Task<bool> UpdateSubstitutionAsync(int id, Substitution model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Substitution/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Substitution/{id}");
-
-        public Task DeleteSubstitutionAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Substitution/{id}"),
-                $"DELETE api/Substitution/{id}");
-
-        public Task<List<Roles>?> GetRolesAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Roles>>("api/Roles", JsonOptions),
-                "GET api/Roles");
-
-        public Task<List<Sectors>?> GetSectorsAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<Sectors>>("api/Sectors", JsonOptions),
-                "GET api/Sectors");
-
-        public Task<Sectors?> CreateSectorAsync(Sectors model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/Sectors", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<Sectors>(JsonOptions);
-            }, "POST api/Sectors");
-
-        public Task<bool> UpdateSectorAsync(int id, Sectors model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/Sectors/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/Sectors/{id}");
-
-        public Task DeleteSectorAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/Sectors/{id}"),
-                $"DELETE api/Sectors/{id}");
-
-        public Task<List<TeacherSubjects>?> GetTeacherSubjectsAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<TeacherSubjects>>("api/TeacherSubjects", JsonOptions),
-                "GET api/TeacherSubjects");
-
-        public Task<TeacherSubjects?> CreateTeacherSubjectAsync(TeacherSubjects model)
-            => SendAsync(async () =>
-            {
-                var resp = await _http.PostAsJsonAsync("api/TeacherSubjects", model, JsonOptions);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadFromJsonAsync<TeacherSubjects>(JsonOptions);
-            }, "POST api/TeacherSubjects");
-
-        public Task<bool> UpdateTeacherSubjectAsync(int id, TeacherSubjects model)
-            => SendBoolAsync(async () =>
-                (await _http.PutAsJsonAsync($"api/TeacherSubjects/{id}", model, JsonOptions)).IsSuccessStatusCode,
-                $"PUT api/TeacherSubjects/{id}");
-
-        public Task DeleteTeacherSubjectAsync(int id)
-            => SendVoidAsync(() => _http.DeleteAsync($"api/TeacherSubjects/{id}"),
-                $"DELETE api/TeacherSubjects/{id}");
 
         public Task<List<TypeRooms>?> GetTypeRoomsAsync()
-            => SendAsync(() => _http.GetFromJsonAsync<List<TypeRooms>>("api/TypeRooms", JsonOptions),
-                "GET api/TypeRooms");
+            => GetAsync<List<TypeRooms>>("api/TypeRooms", "GET api/TypeRooms");
+
+
+        public Task<List<Teacher>?> GetTeachersAsync()
+            => GetAsync<List<Teacher>>("api/Teacher", "GET api/Teacher");
+
+        public Task<Teacher?> GetTeacherByIdAsync(int id)
+            => GetAsync<Teacher>($"api/Teacher/{id}", $"GET api/Teacher/{id}");
+
+        public Task<TeacherSyncResult?> SynchronizeTeachersAsync()
+            => PostAsync<TeacherSyncResult>("api/Teacher/synchronize", new { }, "POST api/Teacher/synchronize");
+
+
+        public Task<List<Schedule>?> GetScheduleAsync()
+            => GetAsync<List<Schedule>>("api/Schedule", "GET api/Schedule");
+
+        public Task<Schedule?> CreateScheduleAsync(Schedule model)
+            => PostAsync<Schedule>("api/Schedule", model, "POST api/Schedule");
+
+        public Task<bool> UpdateScheduleAsync(int id, Schedule model)
+            => PutAsync($"api/Schedule/{id}", model, $"PUT api/Schedule/{id}");
+
+        public Task DeleteScheduleAsync(int id)
+            => DeleteAsync($"api/Schedule/{id}", $"DELETE api/Schedule/{id}");
+
+
+        public Task<List<Substitution>?> GetSubstitutionsAsync()
+            => GetAsync<List<Substitution>>("api/Substitution", "GET api/Substitution");
+
+        public Task<Substitution?> CreateSubstitutionAsync(Substitution model)
+            => PostAsync<Substitution>("api/Substitution", model, "POST api/Substitution");
+
+        public Task<bool> UpdateSubstitutionAsync(int id, Substitution model)
+            => PutAsync($"api/Substitution/{id}", model, $"PUT api/Substitution/{id}");
+
+        public Task DeleteSubstitutionAsync(int id)
+            => DeleteAsync($"api/Substitution/{id}", $"DELETE api/Substitution/{id}");
+
+
+        public Task<List<Roles>?> GetRolesAsync()
+            => GetAsync<List<Roles>>("api/Roles", "GET api/Roles");
+
+
+        public Task<List<Sectors>?> GetSectorsAsync()
+            => GetAsync<List<Sectors>>("api/Sectors", "GET api/Sectors");
+
+        public Task<Sectors?> CreateSectorAsync(Sectors model)
+            => PostAsync<Sectors>("api/Sectors", model, "POST api/Sectors");
+
+        public Task<bool> UpdateSectorAsync(int id, Sectors model)
+            => PutAsync($"api/Sectors/{id}", model, $"PUT api/Sectors/{id}");
+
+        public Task DeleteSectorAsync(int id)
+            => DeleteAsync($"api/Sectors/{id}", $"DELETE api/Sectors/{id}");
+
+
+        public Task<List<TeacherSubjects>?> GetTeacherSubjectsAsync()
+            => GetAsync<List<TeacherSubjects>>("api/TeacherSubjects", "GET api/TeacherSubjects");
+
+        public Task<List<TeacherSubjects>?> GetTeacherSubjectsByTeacherAsync(int teacherId)
+            => GetAsync<List<TeacherSubjects>>($"api/TeacherSubjects/teacher/{teacherId}",
+                $"GET api/TeacherSubjects/teacher/{teacherId}");
+
+        public Task<TeacherSubjects?> CreateTeacherSubjectAsync(TeacherSubjects model)
+            => PostAsync<TeacherSubjects>("api/TeacherSubjects", model, "POST api/TeacherSubjects");
+
+        public Task<bool> UpdateTeacherSubjectAsync(int id, TeacherSubjects model)
+            => PutAsync($"api/TeacherSubjects/{id}", model, $"PUT api/TeacherSubjects/{id}");
+
+        public Task DeleteTeacherSubjectAsync(int id)
+            => DeleteAsync($"api/TeacherSubjects/{id}", $"DELETE api/TeacherSubjects/{id}");
+    }
+
+    /// <summary>
+    /// Результат синхронизации преподавателей.
+    /// </summary>
+    public class TeacherSyncResult
+    {
+        public int Added { get; set; }
+        public int Updated { get; set; }
+        public int Skipped { get; set; }
     }
 }
