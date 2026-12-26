@@ -49,10 +49,6 @@ namespace Share.Models
         /// Дата занятия.
         /// </summary>
         public DateTime Date { get; set; }
-        /// <summary>
-        /// Тип пары.
-        /// </summary>
-        public PairType PairType { get; set; }
 
         /// <summary>
         /// Связанные аудитории.
