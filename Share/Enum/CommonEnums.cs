@@ -1,4 +1,5 @@
-﻿namespace Share.Enum
+﻿
+namespace Share.Enum
 {
     /// <summary>
     /// Тип группы.
@@ -19,8 +20,9 @@
         Even = 1,
         Odd = 2
     }
+
     /// <summary>
-    /// Тип учебной недели.
+    /// Тип пары.
     /// </summary>
     public enum PairType
     {
