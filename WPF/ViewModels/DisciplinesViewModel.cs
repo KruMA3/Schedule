@@ -144,7 +144,7 @@ namespace WPF.ViewModels
 
         private void ResetForm()
         {
-            Name = ""; Code = ""; Description = ""; AssessmentCriteria = "";
+            Name = ""; Code = "";
             IsEditMode = false; FormTitle = "Новая дисциплина";
         }
 
