@@ -14,11 +14,9 @@ namespace Share.Models
         public DateTime Date { get; set; }
         public PairType PairType { get; set; }
 
-        [JsonIgnore]
         public ICollection<SubstitutionRooms> SubstitutionRooms { get; set; }
             = new List<SubstitutionRooms>();
 
-        [JsonIgnore]
         public ICollection<SubstitutionTeachers> SubstitutionTeachers { get; set; }
             = new List<SubstitutionTeachers>();
     }

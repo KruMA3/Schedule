@@ -8,9 +8,9 @@ namespace Share.Models
         public int RoomId { get; set; }
         public int ScheduleId { get; set; }
 
-        public Rooms Room { get; set; }
+        public Rooms Room { get; set; } = null!;
 
         [JsonIgnore]
-        public Schedule Schedule { get; set; }
+        public Schedule Schedule { get; set; } = null!;
     }
 }

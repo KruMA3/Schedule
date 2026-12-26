@@ -24,11 +24,11 @@
                         <ComboBoxItem Content="Пара-час"/>
                     </ComboBox>
                     <TextBlock Text="Название:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="140" Margin="0,0,12,4" Text="{Binding Name}"/>
+                    <TextBox Width="140" Margin="0,0,12,4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="Начало (чч:мм):" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="80" Margin="0,0,12,4" Text="{Binding StartTime, StringFormat=hh\\:mm}"/>
+                    <TextBox Width="80" Margin="0,0,12,4" Text="{Binding StartTimeText, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="Конец (чч:мм):" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="80" Margin="0,0,12,4" Text="{Binding EndTime, StringFormat=hh\\:mm}"/>
+                    <TextBox Width="80" Margin="0,0,12,4" Text="{Binding EndTimeText, UpdateSourceTrigger=PropertyChanged}"/>
                     <Button Content="Добавить" Style="{StaticResource BtnAdd}" Command="{Binding SaveCommand}"/>
                     <Button Content="Сброс" Style="{StaticResource BtnBlue}" Command="{Binding ResetCommand}"/>
                     <Button Content="Удалить" Style="{StaticResource BtnDelete}" Command="{Binding DeleteCommand}"/>

@@ -17,7 +17,7 @@ namespace WPF.Services
             PropertyNameCaseInsensitive = true
         };
 
-        public ApiClient(string baseUrl = "https://localhost:7079")
+        public ApiClient(string baseUrl = "https://15f4lggn-7079.eun1.devtunnels.ms")
         {
             _http = new HttpClient { BaseAddress = new Uri(baseUrl) };
             Logger.Info($"ApiClient создан, baseUrl={baseUrl}");

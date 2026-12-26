@@ -8,10 +8,9 @@ namespace Share.Models
         public int TeacherSubjectsId { get; set; }
         public int ScheduleId { get; set; }
 
-        [JsonIgnore]
-        public TeacherSubjects TeacherSubjects { get; set; }
+        public TeacherSubjects TeacherSubjects { get; set; } = null!;
 
         [JsonIgnore]
-        public Schedule Schedule { get; set; }
+        public Schedule Schedule { get; set; } = null!;
     }
 }

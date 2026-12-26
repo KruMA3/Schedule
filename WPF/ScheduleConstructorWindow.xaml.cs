@@ -155,7 +155,7 @@ namespace WPF
                 if (_rows.Count == 0)
                 {
                     MessageBox.Show(
-                        "Данные для отображения не загружены.\n" +
+                        $"Данные для отображения не загружены (пропущено: {skipped}).\n" +
                         "Проверьте, что REST API запущен, БД доступна, а у занятий заполнены связи " +
                         "(преподаватель/дисциплина/аудитория).",
                         "Загрузка", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -744,6 +744,47 @@ namespace WPF
                         continue;
                     }
 
+                    // Проверка дублей (для расписания)
+                    if (!r.IsSubstitution)
+                    {
+                        var existing = _existingSchedule.FirstOrDefault(s =>
+                            s.Date.Date == date.Date &&
+                            s.NumberPair == r.PairNumber &&
+                            s.DayOfWeek == r.DayOfWeek &&
+                            s.ScheduleTeachers != null &&
+                            s.ScheduleTeachers.Any(st =>
+                            {
+                                var ts = _teacherSubjects.FirstOrDefault(x => x.Id == st.TeacherSubjectsId);
+                                return ts != null && ts.GroupId == r.GroupId;
+                            }));
+
+                        if (existing != null)
+                        {
+                            errors.Add($"{r.GroupName} / {r.DayName} / {r.PairNumber} пара: запись уже существует (Id={existing.Id}).");
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        // Проверка дублей (для замены)
+                        var existingSub = _existingSubstitutions.FirstOrDefault(s =>
+                            s.Date.Date == date.Date &&
+                            s.NumberPair == r.PairNumber &&
+                            s.DayOfWeek == r.DayOfWeek &&
+                            s.SubstitutionTeachers != null &&
+                            s.SubstitutionTeachers.Any(st =>
+                            {
+                                var ts = _teacherSubjects.FirstOrDefault(x => x.Id == st.TeacherSubjectsId);
+                                return ts != null && ts.GroupId == r.GroupId;
+                            }));
+
+                        if (existingSub != null)
+                        {
+                            errors.Add($"{r.GroupName} / {r.DayName} / {r.PairNumber} пара (замена): запись уже существует (Id={existingSub.Id}).");
+                            continue;
+                        }
+                    }
+
                     try
                     {
                         if (r.IsSubstitution)
@@ -757,8 +798,14 @@ namespace WPF
                                 TypeWeek = r.TypeWeek,
                                 Date = date,
                                 PairType = r.PairType,
-                                SubstitutionRooms = new List<SubstitutionRooms> { new SubstitutionRooms { RoomId = r.RoomId } },
-                                SubstitutionTeachers = new List<SubstitutionTeachers> { new SubstitutionTeachers { TeacherSubjectsId = r.TeacherSubjectId } }
+                                SubstitutionRooms = new List<SubstitutionRooms>
+                                {
+                                    new SubstitutionRooms { RoomId = r.RoomId }
+                                },
+                                SubstitutionTeachers = new List<SubstitutionTeachers>
+                                {
+                                    new SubstitutionTeachers { TeacherSubjectsId = r.TeacherSubjectId }
+                                }
                             };
                             var created = await _api.CreateSubstitutionAsync(model);
                             if (created != null) createdSubstitution++;
@@ -774,12 +821,22 @@ namespace WPF
                                 TypeWeek = r.TypeWeek,
                                 Date = date,
                                 PairType = r.PairType,
-                                ScheduleRooms = new List<ScheduleRooms> { new ScheduleRooms { RoomId = r.RoomId } },
-                                ScheduleTeachers = new List<ScheduleTeachers> { new ScheduleTeachers { TeacherSubjectsId = r.TeacherSubjectId } }
+                                ScheduleRooms = new List<ScheduleRooms>
+                                {
+                                    new ScheduleRooms { RoomId = r.RoomId }
+                                },
+                                ScheduleTeachers = new List<ScheduleTeachers>
+                                {
+                                    new ScheduleTeachers { TeacherSubjectsId = r.TeacherSubjectId }
+                                }
                             };
                             var created = await _api.CreateScheduleAsync(model);
                             if (created != null) createdSchedule++;
                         }
+                    }
+                    catch (HttpRequestException ex)
+                    {
+                        errors.Add($"{r.GroupName} / {r.DayName} / {r.PairNumber} пара: {ex.Message}");
                     }
                     catch (Exception ex)
                     {
@@ -920,6 +977,7 @@ namespace WPF
             Close();
         }
 
+        // ==================== Автогенерация ====================
 
         private async void AutoGenerate_Click(object sender, RoutedEventArgs e)
         {

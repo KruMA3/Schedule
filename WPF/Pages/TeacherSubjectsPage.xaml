@@ -14,18 +14,34 @@
                 <TextBlock Text="{Binding FormTitle}" FontWeight="SemiBold" FontSize="13"
                            Foreground="#0D47A1" Margin="0,0,0,6"/>
                 <WrapPanel Orientation="Horizontal">
-                    <TextBlock Text="Код Дисциплины:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding DisciplinesId}"/>
-                    <TextBlock Text="Код Преподавателя:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding TeacherId}"/>
-                    <TextBlock Text="Код Группы:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding GroupId}"/>
+                    <TextBlock Text="Дисциплина:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox Width="180" Margin="0,0,12,4"
+                              DisplayMemberPath="Name"
+                              SelectedValuePath="Id"
+                              ItemsSource="{Binding DisciplinesList}"
+                              SelectedItem="{Binding SelectedDiscipline}"/>
+
+                    <TextBlock Text="Преподаватель:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox Width="180" Margin="0,0,12,4"
+                              DisplayMemberPath="LastName"
+                              SelectedValuePath="Id"
+                              ItemsSource="{Binding TeachersList}"
+                              SelectedItem="{Binding SelectedTeacher}"/>
+
+                    <TextBlock Text="Группа:" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <ComboBox Width="140" Margin="0,0,12,4"
+                              DisplayMemberPath="Name"
+                              SelectedValuePath="Id"
+                              ItemsSource="{Binding Groups}"
+                              SelectedItem="{Binding SelectedGroup}"/>
+
                     <TextBlock Text="Практика:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding PracticeTime}"/>
+                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding PracticeTime, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="Лекции:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding LectureTime}"/>
+                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding LectureTime, UpdateSourceTrigger=PropertyChanged}"/>
                     <TextBlock Text="Курсовые:" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding CourseTime}"/>
+                    <TextBox Width="60" Margin="0,0,12,4" Text="{Binding CourseTime, UpdateSourceTrigger=PropertyChanged}"/>
+
                     <Button Content="Добавить" Style="{StaticResource BtnAdd}" Command="{Binding SaveCommand}"/>
                     <Button Content="Сброс" Style="{StaticResource BtnBlue}" Command="{Binding ResetCommand}"/>
                     <Button Content="Удалить" Style="{StaticResource BtnDelete}" Command="{Binding DeleteCommand}"/>
