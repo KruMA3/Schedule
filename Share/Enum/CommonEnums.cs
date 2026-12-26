@@ -1,9 +1,14 @@
-﻿namespace Share.Enum
+﻿
+namespace Share.Enum
 {
     /// <summary>
-    /// Тип пары.
+<<<<<<< HEAD
+    /// Тип группы.
+=======
+    /// Тип группы: вся группа или отдельная подгруппа.
+>>>>>>> b15f003 (feat(RestAPI): добавить контроллеры генерации расписания)
     /// </summary>
-    public enum PairType
+    public enum GroupScope
     {
         WholeGroup = 0,
         FirstSubgroup = 1,
@@ -18,5 +23,15 @@
         EveryWeek = 0,
         Even = 1,
         Odd = 2
+    }
+
+    /// <summary>
+    /// Тип пары.
+    /// </summary>
+    public enum PairType
+    {
+        PracticeTime = 0,
+        LectureTime = 1,
+        CourseTime = 2
     }
 }

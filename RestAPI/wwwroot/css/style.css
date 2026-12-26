@@ -1,0 +1,551 @@
+
+/* Глобальные настройки и переменные */
+
+/* Сброс стандартных стилей */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Основная цветовая схема */
+:root {
+    /* Основные цвета */
+    --background-color: #0b0e14;
+    --text-color: #e5e7eb;
+    --heading-color: #ffffff;
+    --description-color: #a1a1aa;
+    --muted-color: #71717a;
+
+    /* Акцентные цвета */
+    --accent-color: #60a5fa;
+    --accent-color2: #000000;
+    --accent-soft-color: #93c5fd;
+
+    /* Цвета поверхностей и границ */
+    --surface-color: rgba(255, 255, 255, 0.035);
+    --surface-border-color: rgba(255, 255, 255, 0.08);
+    --header-background: rgba(11, 14, 20, 0.45);
+    --border-color: rgba(255, 255, 255, 0.07);
+
+    /* Цвета переключателя темы */
+    --toggle-background: #334155;
+    --toggle-hover-background: #475569;
+    --toggle-circle-color: #ffffff;
+
+    /* Декоративный фон */
+    --background-glow:
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(255, 0, 0, 0.18),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 25%,
+            rgba(5, 13, 248, 0.14),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 50% 100%,
+            rgba(6, 235, 48, 0.191),
+            transparent 45%
+        );
+
+    /* Общие параметры */
+    --transition-duration: 0.3s;
+    --container-width: 1600px;
+}
+
+/* Цветовая схема светлой темы */
+body.light-theme {
+    --background-color: #f1f5f9;
+    --text-color: #334155;
+    --heading-color: #0f172a;
+    --description-color: #475569;
+    --muted-color: #64748b;
+
+    --accent-color: #2563eb;
+    --accent-soft-color: #3b82f6;
+
+    --surface-color: rgba(255, 255, 255, 0.55);
+    --surface-border-color: rgba(15, 23, 42, 0.10);
+    --header-background: rgba(255, 255, 255, 0.45);
+    --border-color: rgba(15, 23, 42, 0.10);
+
+    --toggle-background: #cbd5e1;
+    --toggle-hover-background: #94a3b8;
+
+    --background-glow:
+        radial-gradient(
+            ellipse at 15% 15%,
+            rgba(70, 149, 245, 0.339),
+            transparent 40%
+        ),
+        radial-gradient(
+            ellipse at 85% 25%,
+            rgba(167, 139, 250, 0.427),
+            transparent 38%
+        ),
+        radial-gradient(
+            ellipse at 50% 100%,
+            rgba(56, 189, 248, 0.16),
+            transparent 45%
+        );
+}
+
+
+/* Основные стили страницы */
+
+body {
+    min-height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--text-color);
+
+    background-color: var(--background-color);
+    background-image: var(--background-glow);
+    background-attachment: fixed;
+
+    transition:
+        background-color var(--transition-duration) ease,
+        color var(--transition-duration) ease;
+}
+
+/* Общий контейнер для выравнивания содержимого */
+.container {
+    width: 100%;
+    max-width: var(--container-width);
+    margin: 0 auto;
+    padding: 0 30px;
+}
+
+
+/* Шапка страницы */
+
+.header {
+    background-color: var(--header-background);
+    border-bottom: 1px solid var(--border-color);
+
+    transition:
+        background-color var(--transition-duration) ease,
+        border-color var(--transition-duration) ease;
+}
+
+.header-content {
+    min-height: 80px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Логотип */
+.logo {
+    color: var(--heading-color);
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: -0.5px;
+    text-decoration: none;
+}
+
+.logo span {
+    color: var(--accent-color);
+}
+
+/* Подпись в шапке */
+.header-label {
+    color: var(--description-color);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+
+/* Переключатель темы */
+
+/* Основа переключателя */
+.theme-toggle {
+    position: relative;
+
+    width: 52px;
+    height: 28px;
+    padding: 3px;
+
+    display: flex;
+    align-items: center;
+
+    background-color: var(--toggle-background);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+
+    cursor: pointer;
+
+    transition:
+        background-color var(--transition-duration) ease,
+        border-color var(--transition-duration) ease;
+}
+
+/* Иконки солнца и луны */
+.theme-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+
+    width: 14px;
+    height: 14px;
+
+    fill: none;
+    stroke: var(--accent-color2);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    transform: translate(-50%, -50%);
+    transition: opacity var(--transition-duration) ease;
+}
+
+/* Иконка солнца */
+.sun-icon {
+    opacity: 0;
+}
+
+/* Иконка луны */
+.moon-icon {
+    opacity: 1;
+}
+
+/* Отображение солнца в светлой теме */
+body.light-theme .sun-icon {
+    opacity: 1;
+}
+
+/* Отображение луны в тёмной теме */
+body:not(.light-theme) .moon-icon {
+    opacity: 1;
+}
+
+/* Скрытие луны в светлой теме */
+body.light-theme .moon-icon {
+    opacity: 0;
+}
+
+/* Круглый ползунок */
+.theme-toggle-circle {
+    position: relative;
+    z-index: 2;
+
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 20px;
+    height: 20px;
+
+    background-color: var(--toggle-circle-color);
+    border-radius: 50%;
+
+    transition: transform var(--transition-duration) ease;
+}
+
+/* Положение ползунка в светлой теме */
+body.light-theme .theme-toggle-circle {
+    transform: translateX(24px);
+}
+
+/* Эффект при наведении */
+.theme-toggle:hover {
+    background-color: var(--toggle-hover-background);
+}
+
+/* Выделение переключателя при управлении клавиатурой */
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+}
+
+
+/* Основное содержимое */
+
+.main {
+    flex: 1;
+
+    display: flex;
+    align-items: center;
+
+    padding: 80px 0;
+}
+
+.hero {
+    max-width: 750px;
+    animation: fade-in-up 0.8s ease-out both;
+}
+
+/* Анимация появления основного содержимого */
+@keyframes fade-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Подпись над главным заголовком */
+.hero-label {
+    display: inline-block;
+
+    padding: 9px 16px;
+    margin-bottom: 28px;
+
+    color: var(--accent-soft-color);
+    background-color: rgba(59, 130, 246, 0.10);
+
+    border: 1px solid rgba(96, 165, 250, 0.2);
+    border-radius: 30px;
+
+    font-size: 13px;
+    letter-spacing: 0.5px;
+
+    animation-delay: 0s;
+    animation: fade-in-up 0.8s ease-out both;
+}
+
+/* Главный заголовок */
+.hero h1 {
+    margin-bottom: 24px;
+
+    color: var(--heading-color);
+    font-size: 64px;
+    font-weight: 700;
+    letter-spacing: -2px;
+
+    animation-delay: 0.2s;
+    animation: fade-in-up 0.8s ease-out both;
+}
+
+/* Описание страницы */
+.hero-description {
+    max-width: 650px;
+
+    color: var(--description-color);
+    font-size: 18px;
+    line-height: 1.7;
+
+    animation-delay: 0.4s;
+    animation: fade-in-up 0.8s ease-out both;
+}
+
+
+/* Карточка состояния сервера */
+
+.status-container{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 45px;
+}
+
+.status-card {
+    width: fit-content;
+    padding: 18px 24px;
+
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    background-color: var(--surface-color);
+    border: 1px solid var(--surface-border-color);
+    border-radius: 12px;
+
+    animation: fade-in-up 0.8s ease-out 0.2s backwards;
+
+    transition:
+        background-color var(--transition-duration) ease,
+        border-color var(--transition-duration) ease,
+        transform var(--transition-duration) ease,
+        box-shadow var(--transition-duration) ease;
+}
+
+/* Эффект при наведении на карточку */
+.status-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent-color);
+    box-shadow:
+        0 8px 25px rgba(0, 0, 0, 0.15), 
+        0 0 15px rgba(96, 165, 250, 0.12);
+}
+
+
+/* Индикатор состояния */
+
+.status-indicator {
+    width: 10px;
+    height: 10px;
+
+    flex-shrink: 0;
+
+    background-color: #eab308;
+    border-radius: 50%;
+
+    box-shadow: 0 0 0 rgba(234, 179, 8, 0);
+
+    transition:
+        background-color var(--transition-duration) ease,
+        box-shadow var(--transition-duration) ease;
+}
+
+/* Сервер доступен */
+.status-indicator.online {
+    background-color: #22c55e;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.6);
+    animation: status-pulse 2s ease-in-out infinite;
+}
+
+/* Сервер недоступен */
+.status-indicator.offline {
+    background-color: #ef4444;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
+}
+
+/* Изменение интенсивности свечения */
+@keyframes status-pulse {
+    0%, 100% {
+        box-shadow: 0 0 5px rgba(34, 197, 94, 0.3);
+    }
+
+    50% {
+        box-shadow: 0 0 15px rgba(34, 197, 94, 0.8);
+    }
+}
+
+/* Заголовок карточки */
+.status-info h3 {
+    margin-bottom: 5px;
+
+    color: var(--heading-color);
+    font-size: 15px;
+}
+
+/* Описание состояния */
+.status-info p {
+    color: var(--muted-color);
+    font-size: 13px;
+}
+
+/* Контейнер экспорта расписания */
+.export-container {
+    margin-top: 30px;
+}
+
+/* Кнопка скачивания PDF */
+.export-button {
+    padding: 13px 22px;
+
+    color: #ffffff;
+    background-color: var(--accent-color);
+    border: 1px solid var(--accent-color);
+    border-radius: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background-color var(--transition-duration) ease,
+        border-color var(--transition-duration) ease,
+        transform var(--transition-duration) ease,
+        opacity var(--transition-duration) ease;
+}
+
+/* Эффект при наведении */
+.export-button:hover:not(:disabled) {
+    background-color: var(--accent-soft-color);
+    border-color: var(--accent-soft-color);
+    transform: translateY(-2px);
+}
+
+/* Выделение кнопки при управлении клавиатурой */
+.export-button:focus-visible {
+    outline: 2px solid var(--accent-soft-color);
+    outline-offset: 3px;
+}
+
+/* Состояние кнопки во время скачивания */
+.export-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Подвал страницы */
+
+.footer {
+    border-top: 1px solid var(--border-color);
+}
+
+.footer-content {
+    min-height: 75px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    color: var(--muted-color);
+    font-size: 13px;
+}
+
+
+/* Адаптивная версия */
+
+@media (max-width: 600px) {
+    /* Уменьшаем боковые отступы */
+    .container {
+        padding: 0 20px;
+    }
+
+    /* Уменьшаем главный заголовок */
+    .hero h1 {
+        font-size: 42px;
+    }
+
+    /* Корректируем размер описания */
+    .hero-description {
+        font-size: 16px;
+    }
+
+    /* Перестраиваем содержимое подвала */
+    .footer-content {
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 20px 0;
+    }
+    /* Карточки состояния занимают доступную ширину */
+    .status-card {
+        width: 100%;
+    }
+}
+
+
+/* Настройки доступности */
+
+/* Учитываем системную настройку уменьшения анимации */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
