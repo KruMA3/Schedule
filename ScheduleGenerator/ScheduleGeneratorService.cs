@@ -1,4 +1,6 @@
-﻿using ScheduleGenerator.Calendar;
+﻿
+using ScheduleGenerator.Calendar;
+using ScheduleGenerator.Generation;
 using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Models.Internal;
 using ScheduleGenerator.Models.Output;
@@ -19,6 +21,7 @@ public sealed class ScheduleGeneratorService
     private readonly LessonWeekDistributionService _weekDistributionService;
     private readonly LessonCandidatePreparationService _candidatePreparationService;
     private readonly LessonRoomCandidatePreparationService _roomCandidatePreparationService;
+    private readonly SchedulePlacementService _placementService;
 
     /// <summary>
     /// Создаёт экземпляр сервиса генерации расписания.
@@ -30,7 +33,8 @@ public sealed class ScheduleGeneratorService
         StudyCalendarService calendarService,
         LessonWeekDistributionService weekDistributionService,
         LessonCandidatePreparationService candidatePreparationService,
-        LessonRoomCandidatePreparationService roomCandidatePreparationService)
+        LessonRoomCandidatePreparationService roomCandidatePreparationService,
+        SchedulePlacementService placementService)
     {
         ArgumentNullException.ThrowIfNull(validator);
         ArgumentNullException.ThrowIfNull(preparationService);
@@ -39,6 +43,7 @@ public sealed class ScheduleGeneratorService
         ArgumentNullException.ThrowIfNull(weekDistributionService);
         ArgumentNullException.ThrowIfNull(candidatePreparationService);
         ArgumentNullException.ThrowIfNull(roomCandidatePreparationService);
+        ArgumentNullException.ThrowIfNull(placementService);
 
         _validator = validator;
         _preparationService = preparationService;
@@ -47,6 +52,23 @@ public sealed class ScheduleGeneratorService
         _weekDistributionService = weekDistributionService;
         _candidatePreparationService = candidatePreparationService;
         _roomCandidatePreparationService = roomCandidatePreparationService;
+        _placementService = placementService;
+    }
+
+    /// <summary>
+    /// Выполняет полную генерацию расписания на семестр.
+    /// </summary>
+    /// <param name="request">Запрос на генерацию расписания.</param>
+    /// <returns>Результат генерации расписания.</returns>
+    public GenerationResult Generate(GenerationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // 1. Подготавливаем данные для генерации.
+        var preparation = Prepare(request);
+
+        // 2. Размещаем подготовленные задания в расписании.
+        return _placementService.Generate(request, preparation);
     }
 
     /// <summary>

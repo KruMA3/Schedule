@@ -39,6 +39,7 @@ public sealed class LessonPlacementValidationService
         IReadOnlyList<GeneratedLesson> scheduledLessons)
     {
         ArgumentNullException.ThrowIfNull(candidate);
+
         ArgumentNullException.ThrowIfNull(calendar);
         ArgumentNullException.ThrowIfNull(groups);
         ArgumentNullException.ThrowIfNull(teachers);

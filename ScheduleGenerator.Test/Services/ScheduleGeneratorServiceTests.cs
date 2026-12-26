@@ -1,15 +1,18 @@
-﻿using ScheduleGenerator;
+﻿
+using ScheduleGenerator;
 using ScheduleGenerator.Calendar;
 using ScheduleGenerator.Constraints;
+using ScheduleGenerator.Generation;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
+using ScheduleGenerator.Models.Output;
 using ScheduleGenerator.Preparation;
 using ScheduleGenerator.Validation;
 
 namespace ScheduleGenerator.Test.Services
 {
     /// <summary>
-    /// Проверяет работу основного сервиса подготовки расписания.
+    /// Проверяет работу основного сервиса подготовки и генерации расписания.
     /// </summary>
     public sealed class ScheduleGeneratorServiceTests
     {
@@ -19,6 +22,24 @@ namespace ScheduleGenerator.Test.Services
         {
             var calendarService = new StudyCalendarService();
 
+            // Создаём зависимости для проверки размещения занятий.
+            var constraints = new HardConstraints();
+
+            var candidateValidationService =
+                new LessonCandidateValidationService(constraints);
+
+            var roomValidationService =
+                new LessonRoomCandidateValidationService(constraints);
+
+            var placementValidationService =
+                new LessonPlacementValidationService(
+                    candidateValidationService,
+                    roomValidationService);
+
+            var placementService =
+                new SchedulePlacementService(placementValidationService);
+
+            // Создаём основной сервис генерации расписания.
             _service = new ScheduleGeneratorService(
                 new GenerationRequestValidator(),
                 new LessonPreparationService(),
@@ -26,9 +47,49 @@ namespace ScheduleGenerator.Test.Services
                 calendarService,
                 new LessonWeekDistributionService(),
                 new LessonCandidatePreparationService(calendarService),
-                new LessonRoomCandidatePreparationService(
-                    new HardConstraints()));
+                new LessonRoomCandidatePreparationService(constraints),
+                placementService);
         }
+
+        #region Проверка полной генерации расписания
+
+        /// <summary>
+        /// Проверяет успешную генерацию расписания
+        /// при наличии всех необходимых вариантов размещения.
+        /// </summary>
+        [Fact]
+        public void Generate_ValidRequest_ReturnsSuccess()
+        {
+            var request = CreateValidRequest();
+
+            var result = _service.Generate(request);
+
+            Assert.Equal(GenerationStatus.Success, result.Status);
+
+            Assert.Single(result.Lessons);
+            Assert.Empty(result.UnplacedTasks);
+            Assert.Empty(result.Conflicts);
+            Assert.Empty(result.Warnings);
+
+            Assert.Equal(1, result.Lessons[0].GroupId);
+            Assert.Equal(1, result.Lessons[0].TeacherId);
+            Assert.Equal(1, result.Lessons[0].DisciplineId);
+            Assert.Equal(1, result.Lessons[0].RoomId);
+        }
+
+        /// <summary>
+        /// Проверяет обработку null вместо запроса на генерацию.
+        /// </summary>
+        [Fact]
+        public void Generate_NullRequest_ThrowsArgumentNullException()
+        {
+            var exception = Assert.Throws<ArgumentNullException>(
+                () => _service.Generate(null!));
+
+            Assert.Equal("request", exception.ParamName);
+        }
+
+        #endregion
 
         #region Проверка подготовки данных
 
@@ -157,68 +218,68 @@ namespace ScheduleGenerator.Test.Services
                 Groups = groups ??
                 [
                     new GroupInput
-                {
-                    Id = 1,
-                    Name = "ИСП-23-1",
-                    StudentCount = 25
-                }
+                    {
+                        Id = 1,
+                        Name = "ИСП-23-1",
+                        StudentCount = 25
+                    }
                 ],
 
                 Teachers =
                 [
                     new TeacherInput
-                {
-                    Id = 1,
-                    FullName = "Иванов Иван Иванович",
-                    MaxPairsPerDay = 5
-                }
+                    {
+                        Id = 1,
+                        FullName = "Иванов Иван Иванович",
+                        MaxPairsPerDay = 5
+                    }
                 ],
 
                 Disciplines =
                 [
                     new DisciplineInput
-                {
-                    Id = 1,
-                    Name = "Программирование"
-                }
+                    {
+                        Id = 1,
+                        Name = "Программирование"
+                    }
                 ],
 
                 Rooms =
                 [
                     new RoomInput
-                {
-                    Id = 1,
-                    Number = "101",
-                    Capacity = 30,
-                    RoomTypeId = 1
-                }
+                    {
+                        Id = 1,
+                        Number = "101",
+                        Capacity = 30,
+                        RoomTypeId = 1
+                    }
                 ],
 
                 TimeSlots =
                 [
                     new TimeSlotInput
-                {
-                    Id = 1,
-                    Name = "Первая пара",
-                    SectorName = "А",
-                    NumberPair = 1,
-                    StartTime = new TimeOnly(8, 30),
-                    EndTime = new TimeOnly(10, 0)
-                }
+                    {
+                        Id = 1,
+                        Name = "Первая пара",
+                        SectorName = "А",
+                        NumberPair = 1,
+                        StartTime = new TimeOnly(8, 30),
+                        EndTime = new TimeOnly(10, 0)
+                    }
                 ],
 
                 TeachingAssignments =
                 [
                     new TeacherSubjectInput
-                {
-                    Id = 1,
-                    TeacherId = 1,
-                    GroupId = 1,
-                    DisciplineId = 1,
-                    LectureHours = 2,
-                    PracticeHours = 0,
-                    CourseHours = 0
-                }
+                    {
+                        Id = 1,
+                        TeacherId = 1,
+                        GroupId = 1,
+                        DisciplineId = 1,
+                        LectureHours = 2,
+                        PracticeHours = 0,
+                        CourseHours = 0
+                    }
                 ]
             };
         }
