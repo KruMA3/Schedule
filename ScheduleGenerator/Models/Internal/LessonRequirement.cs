@@ -33,6 +33,6 @@
         /// Общее количество академических часов,
         /// которое необходимо распределить в течение семестра.
         /// </summary>
-        public required int AcademicHours { get; init; }
+        public required int DurationAcademicHours { get; init; }
     }
 }

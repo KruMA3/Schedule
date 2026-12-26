@@ -1,16 +1,21 @@
-﻿using ScheduleGenerator.Models.Input;
+﻿
+using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Preparation;
 
-namespace ScheduleGenerator.Tests;
+namespace ScheduleGenerator.Test.Preparation;
 
-public class LessonPreparationServiceTests
+/// <summary>
+/// Содержит тесты для проверки подготовки временных интервалов.
+/// </summary>
+public sealed class LessonPreparationServiceTests
 {
+    private readonly LessonPreparationService _service = new();
+
+    #region PrepareTimeSlots — корректное преобразование данных
+
     [Fact]
     public void PrepareTimeSlots_ValidInput_ReturnsMappedTimeSlots()
     {
-
-        var service = new LessonPreparationService();
-
         var input = new List<TimeSlotInput>
         {
             new()
@@ -33,7 +38,7 @@ public class LessonPreparationServiceTests
             }
         };
 
-        var result = service.PrepareTimeSlots(input);
+        var result = _service.PrepareTimeSlots(input);
 
         Assert.Equal(2, result.Count);
 
@@ -46,28 +51,32 @@ public class LessonPreparationServiceTests
 
         Assert.Equal(2, result[1].Id);
         Assert.Equal("Вторая пара", result[1].Name);
+        Assert.Equal("Утренний сектор", result[1].SectorName);
+        Assert.Equal(2, result[1].NumberPair);
+        Assert.Equal(new TimeOnly(10, 10), result[1].StartTime);
+        Assert.Equal(new TimeOnly(11, 40), result[1].EndTime);
     }
 
+    #endregion
+
+    #region PrepareTimeSlots — обработка пустых и некорректных данных
+
     [Fact]
-    public void PrepareTimeSlots_NullInput_ThrowsArgumentNullException()
+    public void PrepareTimeSlots_InputIsNull_ThrowsArgumentNullException()
     {
-
-        var service = new LessonPreparationService();
-
         Assert.Throws<ArgumentNullException>(() =>
-            service.PrepareTimeSlots(null!));
+            _service.PrepareTimeSlots(null!));
     }
 
     [Fact]
-    public void PrepareTimeSlots_EmptyInput_ReturnsEmptyList()
+    public void PrepareTimeSlots_InputIsEmpty_ReturnsEmptyList()
     {
-
-        var service = new LessonPreparationService();
-
         var input = new List<TimeSlotInput>();
 
-        var result = service.PrepareTimeSlots(input);
+        var result = _service.PrepareTimeSlots(input);
 
         Assert.Empty(result);
     }
+
+    #endregion
 }

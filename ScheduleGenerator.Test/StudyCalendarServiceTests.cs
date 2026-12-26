@@ -1,18 +1,24 @@
-﻿using ScheduleGenerator.Calendar;
+﻿
+using ScheduleGenerator.Calendar;
 
 namespace ScheduleGenerator.Test;
 
-public class StudyCalendarServiceTests
+/// <summary>
+/// Содержит тесты для проверки формирования учебного календаря.
+/// </summary>
+public sealed class StudyCalendarServiceTests
 {
+    private readonly StudyCalendarService _service = new();
+
+    #region Build — формирование календаря
+
     [Fact]
     public void Build_SemesterStartsOnMonday_ReturnsOneWeek()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 7);
         var semesterEnd = new DateOnly(2026, 9, 13);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Single(calendar.Weeks);
 
@@ -27,12 +33,10 @@ public class StudyCalendarServiceTests
     [Fact]
     public void Build_SemesterStartsOnWednesday_ReturnsOneWeek()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 9);
         var semesterEnd = new DateOnly(2026, 9, 13);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Single(calendar.Weeks);
 
@@ -45,14 +49,12 @@ public class StudyCalendarServiceTests
     }
 
     [Fact]
-    public void Build_SemesterStartOnMonday_EndOnSecondWeek_ReturnTwoWeek()
+    public void Build_SemesterStartsOnMondayAndEndsInSecondWeek_ReturnsTwoWeeks()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 7);
         var semesterEnd = new DateOnly(2026, 9, 18);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Equal(2, calendar.Weeks.Count);
 
@@ -72,14 +74,12 @@ public class StudyCalendarServiceTests
     }
 
     [Fact]
-    public void Build_SemesterStartOnMonday_EndOnMonday_ReturnOneWeekk()
+    public void Build_SemesterStartsAndEndsOnMonday_ReturnsOneWeek()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 7);
-        var semesterEnd = new DateOnly(2026, 9,7);
+        var semesterEnd = new DateOnly(2026, 9, 7);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Single(calendar.Weeks);
 
@@ -94,12 +94,10 @@ public class StudyCalendarServiceTests
     [Fact]
     public void Build_SemesterContainsOnlySunday_ReturnsOneCalendarWeek()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 13);
         var semesterEnd = new DateOnly(2026, 9, 13);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Single(calendar.Weeks);
 
@@ -112,14 +110,12 @@ public class StudyCalendarServiceTests
     }
 
     [Fact]
-    public void Build_SemesterStartsOnMonday_ReturnsTwoWeek()
+    public void Build_SemesterCrossesNewYear_ReturnsTwoWeeks()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 12, 28);
         var semesterEnd = new DateOnly(2027, 1, 10);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Equal(2, calendar.Weeks.Count);
 
@@ -139,29 +135,24 @@ public class StudyCalendarServiceTests
     }
 
     [Fact]
-    public void Build_SemesterStartsOnMonday_ReturnsThreeWeek()
+    public void Build_SemesterStartsOnMonday_ReturnsThreeWeeks()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 7);
         var semesterEnd = new DateOnly(2026, 9, 27);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Equal(3, calendar.Weeks.Count);
 
         var week1 = calendar.Weeks[0];
-
         Assert.Equal(1, week1.Number);
         Assert.False(week1.IsEven);
 
         var week2 = calendar.Weeks[1];
-
         Assert.Equal(2, week2.Number);
         Assert.True(week2.IsEven);
 
         var week3 = calendar.Weeks[2];
-
         Assert.Equal(3, week3.Number);
         Assert.False(week3.IsEven);
     }
@@ -169,24 +160,20 @@ public class StudyCalendarServiceTests
     [Fact]
     public void Build_StartDateLaterThanEndDate_ThrowsArgumentException()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 14);
         var semesterEnd = new DateOnly(2026, 9, 13);
 
         Assert.Throws<ArgumentException>(() =>
-            service.Build(semesterStart, semesterEnd));
+            _service.Build(semesterStart, semesterEnd));
     }
 
     [Fact]
     public void Build_WeeksAreContinuous_ReturnsWeeksWithoutGapsOrOverlaps()
     {
-        var service = new StudyCalendarService();
-
         var semesterStart = new DateOnly(2026, 9, 9);
         var semesterEnd = new DateOnly(2026, 9, 25);
 
-        var calendar = service.Build(semesterStart, semesterEnd);
+        var calendar = _service.Build(semesterStart, semesterEnd);
 
         Assert.Equal(3, calendar.Weeks.Count);
 
@@ -198,20 +185,81 @@ public class StudyCalendarServiceTests
         }
     }
 
+    #endregion
+
+    #region FindWeek — поиск учебной недели
+
     [Fact]
     public void FindWeek_DateAtWeekStart_ReturnsCorrectWeek()
     {
-        var service = new StudyCalendarService();
-
-        var calendar = service.Build(
+        var calendar = _service.Build(
             new DateOnly(2026, 9, 7),
             new DateOnly(2026, 9, 20));
 
-        var date = new DateOnly(2026, 9, 7);
-
-        var week = calendar.FindWeek(date);
+        var week = calendar.FindWeek(new DateOnly(2026, 9, 7));
 
         Assert.NotNull(week);
         Assert.Equal(1, week.Number);
     }
+
+    [Fact]
+    public void FindWeek_DateAtWeekEnd_ReturnsCorrectWeek()
+    {
+        var calendar = _service.Build(
+            new DateOnly(2026, 9, 7),
+            new DateOnly(2026, 9, 20));
+
+        var week = calendar.FindWeek(new DateOnly(2026, 9, 13));
+
+        Assert.NotNull(week);
+        Assert.Equal(1, week.Number);
+    }
+
+    [Fact]
+    public void FindWeek_DateOutsideSemester_ReturnsNull()
+    {
+        var calendar = _service.Build(
+            new DateOnly(2026, 9, 7),
+            new DateOnly(2026, 9, 20));
+
+        var week = calendar.FindWeek(new DateOnly(2026, 9, 21));
+
+        Assert.Null(week);
+    }
+
+    #endregion
+
+    #region GetStudyDates — получение учебных дней
+
+    [Fact]
+    public void GetStudyDates_WeekContainsSunday_ExcludesSunday()
+    {
+        var calendar = _service.Build(
+            new DateOnly(2026, 9, 7),
+            new DateOnly(2026, 9, 13));
+
+        var week = calendar.Weeks[0];
+
+        var dates = _service.GetStudyDates(week);
+
+        Assert.Equal(6, dates.Count);
+
+        Assert.DoesNotContain(
+            dates,
+            date => date.DayOfWeek == DayOfWeek.Sunday);
+    }
+
+    [Fact]
+    public void GetStudyDates_OnlySunday_ReturnsEmptyList()
+    {
+        var calendar = _service.Build(
+            new DateOnly(2026, 9, 13),
+            new DateOnly(2026, 9, 13));
+
+        var dates = _service.GetStudyDates(calendar.Weeks[0]);
+
+        Assert.Empty(dates);
+    }
+
+    #endregion
 }

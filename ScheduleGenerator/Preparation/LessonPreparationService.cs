@@ -11,17 +11,18 @@ namespace ScheduleGenerator.Preparation;
 public sealed class LessonPreparationService
 {
     /// <summary>
-    /// Преобразует семестровую нагрузку преподавателей в отдельные требования по каждому виду занятий.
+    /// Преобразует семестровую нагрузку преподавателей
+    /// в отдельные требования по каждому виду занятий.
     /// </summary>
     /// <param name="assignments">
     /// Список назначений преподавателей на дисциплины и группы.
     /// </param>
     /// <returns>
-    /// Список требований, содержащих количество академических часов  отдельно для лекций, практик и курсовых работ.
+    /// Список требований с количеством академических часов
+    /// отдельно для лекций, практик и курсовых работ.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    /// Возникает, если переданный список равен null
-    /// или содержит null вместо назначения.
+    /// Возникает, если список равен null или содержит null.
     /// </exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// Возникает, если количество академических часов отрицательное.
@@ -56,11 +57,12 @@ public sealed class LessonPreparationService
                 requirements);
         }
 
-        return requirements;
+        return requirements.AsReadOnly();
     }
 
     /// <summary>
-    /// Добавляет требование для указанного вида занятий, если количество академических часов больше нуля.
+    /// Добавляет требование для указанного вида занятий,
+    /// если количество академических часов больше нуля.
     /// </summary>
     private static void AddRequirement(
         TeacherSubjectInput assignment,
@@ -76,9 +78,7 @@ public sealed class LessonPreparationService
         }
 
         if (academicHours == 0)
-        {
             return;
-        }
 
         requirements.Add(new LessonRequirement
         {
@@ -86,30 +86,40 @@ public sealed class LessonPreparationService
             GroupId = assignment.GroupId,
             DisciplineId = assignment.DisciplineId,
             Type = type,
-            AcademicHours = academicHours
+            DurationAcademicHours = academicHours
         });
     }
 
     /// <summary>
-    /// Преобразует входные временные интервалы во внутренние модели генератора.
+    /// Преобразует входные временные интервалы
+    /// во внутренние модели генератора.
     /// </summary>
     /// <param name="timeSlots">Входные временные интервалы.</param>
     /// <returns>Список внутренних временных интервалов.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// Возникает, если список или один из его элементов равен null.
+    /// </exception>
     public IReadOnlyList<TimeSlot> PrepareTimeSlots(
-        IReadOnlyList<TimeSlotInput> timeSlot)
+        IReadOnlyList<TimeSlotInput> timeSlots)
     {
+        ArgumentNullException.ThrowIfNull(timeSlots);
 
-        ArgumentNullException.ThrowIfNull(timeSlot);
+        var result = new List<TimeSlot>();
 
-        var result = timeSlot.Select(slot => new TimeSlot
+        foreach (var slot in timeSlots)
         {
-            Id = slot.Id,
-            Name = slot.Name,
-            SectorName = slot.SectorName,
-            NumberPair = slot.NumberPair,
-            StartTime = slot.StartTime,
-            EndTime = slot.EndTime
-        }).ToList();
+            ArgumentNullException.ThrowIfNull(slot);
+
+            result.Add(new TimeSlot
+            {
+                Id = slot.Id,
+                Name = slot.Name,
+                SectorName = slot.SectorName,
+                NumberPair = slot.NumberPair,
+                StartTime = slot.StartTime,
+                EndTime = slot.EndTime
+            });
+        }
 
         return result.AsReadOnly();
     }
