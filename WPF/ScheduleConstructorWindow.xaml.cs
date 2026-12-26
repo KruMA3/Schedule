@@ -696,8 +696,6 @@ namespace WPF
             return int.TryParse(digits, out var n) ? n : 1;
         }
 
-        private async void Load_Click(object sender, RoutedEventArgs e)
-            => await LoadAsync();
 
         private void Clear_Click(object sender, RoutedEventArgs e)
         {

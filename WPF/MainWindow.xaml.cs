@@ -46,10 +46,5 @@ namespace WPF
             win.Owner = this;
             win.ShowDialog();
         }
-
-        private void OpenAutoScheduleConstructor_Click(object sender, RoutedEventArgs e)
-        {
-
-        }
     }
 }

@@ -22,8 +22,7 @@
                 <RadioButton x:Name="ModeSubstitutionRadio" Content="Замена"
                              Foreground="White" GroupName="Mode"
                              Margin="0,0,12,0" Checked="Mode_Changed"/>
-
-                <Button Content="Загрузить" Style="{StaticResource BtnNav}" Click="Load_Click"/>
+                <Button Content="Автогенерация" Style="{StaticResource BtnAdd}" Click="AutoGenerate_Click"/>
                 <Button Content="Сохранить в БД" Style="{StaticResource BtnAdd}" Click="Save_Click"/>
                 <Button Content="Очистить" Style="{StaticResource BtnBlue}" Click="Clear_Click"/>
                 <Button Content="Экспорт в PDF" Style="{StaticResource BtnBlue}" Click="ExportPdf_Click"/>

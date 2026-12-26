@@ -20,7 +20,6 @@
                 <Button Content="Секторы"         Style="{StaticResource BtnNav}" Click="OpenSectors_Click"/>
                 <Button Content="Учителя и Дисциплины" Style="{StaticResource BtnNav}" Click="OpenTeacherSubjects_Click"/>
                 <Button Content="Составление расписания" Style="{StaticResource BtnNav}" Click="OpenScheduleConstructor_Click"/>
-                <Button Content="Автоматическое составление расписания" Style="{StaticResource BtnNav}" Click="OpenAutoScheduleConstructor_Click"/>
             </WrapPanel>
         </Border>
 
