@@ -1,5 +1,6 @@
 ﻿using Share.Enum;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Share.Models
 {
@@ -29,6 +30,9 @@ namespace Share.Models
         /// Тип распределения занятия по группе.
         /// </summary>
         public PairType PairType { get; set; }
+        /// Тип распределения групп.
+        /// </summary>
+        public GroupScope GroupScope { get; set; }
 
         /// <summary>
         /// День недели (от 1 до 7).
@@ -45,16 +49,23 @@ namespace Share.Models
         /// Дата замены.
         /// </summary>
         public DateTime Date { get; set; }
+        /// <summary>
+        /// Тип пары.
+        /// </summary>
+        public PairType PairType { get; set; }
+
 
         /// <summary>
         /// Связанные аудитории.
         /// </summary>
+        [JsonIgnore]
         public ICollection<SubstitutionRooms> SubstitutionRooms { get; set; }
             = new List<SubstitutionRooms>();
 
         /// <summary>
         /// Связанные преподаватели и дисциплины.
         /// </summary>
+        [JsonIgnore]
         public ICollection<SubstitutionTeachers> SubstitutionTeachers { get; set; }
             = new List<SubstitutionTeachers>();
     }
