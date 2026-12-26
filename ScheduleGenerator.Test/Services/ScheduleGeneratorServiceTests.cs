@@ -6,6 +6,7 @@ using ScheduleGenerator.Generation;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Models.Output;
+using ScheduleGenerator.Optimization;
 using ScheduleGenerator.Preparation;
 using ScheduleGenerator.Validation;
 
@@ -36,8 +37,13 @@ namespace ScheduleGenerator.Test.Services
                     candidateValidationService,
                     roomValidationService);
 
+            var placementScoring =
+                new LessonPlacementScoringService();
+
             var placementService =
-                new SchedulePlacementService(placementValidationService);
+                new SchedulePlacementService(
+                    placementValidationService,
+                    placementScoring);
 
             // Создаём основной сервис генерации расписания.
             _service = new ScheduleGeneratorService(

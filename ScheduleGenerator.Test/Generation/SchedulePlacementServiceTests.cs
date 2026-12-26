@@ -1,11 +1,12 @@
 ﻿
 using ScheduleGenerator.Calendar;
 using ScheduleGenerator.Constraints;
+using ScheduleGenerator.Generation;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Models.Internal;
 using ScheduleGenerator.Models.Output;
-using ScheduleGenerator.Generation;
+using ScheduleGenerator.Optimization;
 using ScheduleGenerator.Validation;
 
 namespace ScheduleGenerator.Test.Generation;
@@ -266,7 +267,12 @@ public sealed class SchedulePlacementServiceTests
                 candidateValidation,
                 roomValidation);
 
-        return new SchedulePlacementService(placementValidation);
+        var placementScoring =
+            new LessonPlacementScoringService();
+
+        return new SchedulePlacementService(
+            placementValidation,
+            placementScoring);
     }
 
     /// <summary>

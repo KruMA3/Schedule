@@ -1,7 +1,12 @@
-﻿namespace Share.Enum
+﻿
+namespace Share.Enum
 {
     /// <summary>
+<<<<<<< HEAD
     /// Тип группы.
+=======
+    /// Тип группы: вся группа или отдельная подгруппа.
+>>>>>>> b15f003 (feat(RestAPI): добавить контроллеры генерации расписания)
     /// </summary>
     public enum GroupScope
     {
@@ -19,6 +24,7 @@
         Even = 1,
         Odd = 2
     }
+
     /// <summary>
     /// Тип пары.
     /// </summary>

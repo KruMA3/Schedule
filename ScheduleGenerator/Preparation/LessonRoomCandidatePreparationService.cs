@@ -60,7 +60,7 @@ namespace ScheduleGenerator.Preparation
                     Date = candidate.Date,
                     TimeSlotId = candidate.TimeSlot.Id,
                     Type = task.Type,
-                    GroupPart = GroupPart.WholeGroup
+                    GroupPart = task.GroupPart
                 };
 
                 foreach (var room in rooms)

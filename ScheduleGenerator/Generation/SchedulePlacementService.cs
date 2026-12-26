@@ -3,6 +3,7 @@ using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Models.Internal;
 using ScheduleGenerator.Models.Output;
+using ScheduleGenerator.Optimization;
 using ScheduleGenerator.Validation;
 
 namespace ScheduleGenerator.Generation
@@ -14,16 +15,20 @@ namespace ScheduleGenerator.Generation
     public class SchedulePlacementService
     {
         private readonly LessonPlacementValidationService _placementValidation;
+        private readonly LessonPlacementScoringService _placementScoring;
 
         /// <summary>
         /// Создает сервис размещения занятий.
         /// </summary>
         public SchedulePlacementService(
-            LessonPlacementValidationService placementValidation)
+            LessonPlacementValidationService placementValidation,
+            LessonPlacementScoringService placementScoring)
         {
             ArgumentNullException.ThrowIfNull(placementValidation);
+            ArgumentNullException.ThrowIfNull(placementScoring);
 
             _placementValidation = placementValidation;
+            _placementScoring = placementScoring;
         }
 
         /// <summary>
@@ -164,9 +169,9 @@ namespace ScheduleGenerator.Generation
 
             var task = tasks[taskIndex];
 
-            foreach (var candidate in candidatesByTask[task.Id])
-            {
-                if (!_placementValidation.IsValid(
+            // Сначала проверяем кандидатов на соблюдение жёстких ограничений.
+            var validCandidates = candidatesByTask[task.Id]
+                .Where(candidate => _placementValidation.IsValid(
                     candidate,
                     preparation.Calendar,
                     request.Groups,
@@ -174,10 +179,19 @@ namespace ScheduleGenerator.Generation
                     request.TeachingAssignments,
                     preparation.TimeSlots,
                     scheduledLessons))
-                {
-                    continue;
-                }
+                .ToList();
 
+            // Сортируем допустимые варианты по оценке.
+            // Чем меньше штраф, тем предпочтительнее кандидат.
+            var orderedCandidates = validCandidates
+                .OrderBy(candidate => _placementScoring.CalculateScore(
+                    candidate,
+                    scheduledLessons,
+                    preparation.TimeSlots))
+                .ToList();
+
+            foreach (var candidate in orderedCandidates)
+            {
                 var generatedLesson = CreateGeneratedLesson(candidate);
 
                 scheduledLessons.Add(generatedLesson);

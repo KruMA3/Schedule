@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\ScheduleGenerator\ScheduleGenerator.csproj" />
     <ProjectReference Include="..\Share\Share.csproj" />
   </ItemGroup>
 

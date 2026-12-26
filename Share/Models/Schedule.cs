@@ -1,4 +1,5 @@
-﻿using Share.Enum;
+﻿
+using Share.Enum;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -27,10 +28,7 @@ namespace Share.Models
         public int AcademicTerm { get; set; }
 
         /// <summary>
-        /// Тип распределения занятия по группе.
-        /// </summary>
-        public PairType PairType { get; set; }
-        /// Тип распределения групп.
+        /// Охват занятия: вся группа или подгруппа.
         /// </summary>
         public GroupScope GroupScope { get; set; }
 
@@ -49,6 +47,14 @@ namespace Share.Models
         /// Дата занятия.
         /// </summary>
         public DateTime Date { get; set; }
+<<<<<<< HEAD
+=======
+
+        /// <summary>
+        /// Тип пары.
+        /// </summary>
+        public PairType PairType { get; set; }
+>>>>>>> b15f003 (feat(RestAPI): добавить контроллеры генерации расписания)
 
         /// <summary>
         /// Связанные аудитории.
