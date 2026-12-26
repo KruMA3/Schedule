@@ -56,14 +56,12 @@ namespace Share.Models
         /// <summary>
         /// Связанные аудитории.
         /// </summary>
-        [JsonIgnore]
         public ICollection<SubstitutionRooms> SubstitutionRooms { get; set; }
             = new List<SubstitutionRooms>();
 
         /// <summary>
         /// Связанные преподаватели и дисциплины.
         /// </summary>
-        [JsonIgnore]
         public ICollection<SubstitutionTeachers> SubstitutionTeachers { get; set; }
             = new List<SubstitutionTeachers>();
     }

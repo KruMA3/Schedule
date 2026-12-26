@@ -744,7 +744,6 @@ namespace WPF
                         continue;
                     }
 
-                    // Проверка дублей (для расписания)
                     if (!r.IsSubstitution)
                     {
                         var existing = _existingSchedule.FirstOrDefault(s =>
@@ -766,7 +765,6 @@ namespace WPF
                     }
                     else
                     {
-                        // Проверка дублей (для замены)
                         var existingSub = _existingSubstitutions.FirstOrDefault(s =>
                             s.Date.Date == date.Date &&
                             s.NumberPair == r.PairNumber &&
