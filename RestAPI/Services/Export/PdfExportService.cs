@@ -4,6 +4,7 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using RestAPI.Models.Export;
 using Share.Enum;
+using Share.Models;
 
 namespace RestAPI.Services.Export
 {
@@ -15,40 +16,42 @@ namespace RestAPI.Services.Export
         /// <summary>
         /// Формирует PDF-файл с основным расписанием занятий.
         /// </summary>
-        public byte[] ExportSchedule(string title, List<ScheduleCell> cells)
+        public byte[] ExportSchedule(
+            string title,
+            List<ScheduleCell> cells,
+            List<Group> allGroups)
         {
             ArgumentNullException.ThrowIfNull(cells);
+            ArgumentNullException.ThrowIfNull(allGroups);
 
             if (string.IsNullOrWhiteSpace(title))
                 title = "Расписание занятий";
 
-            // Получаем список уникальных учебных групп.
-            var groups = cells
-                .GroupBy(cell => cell.GroupId)
+            // Получаем все учебные группы из базы данных.
+            var groups = allGroups
+                .GroupBy(group => group.Id)
+                .Select(group => group.First())
                 .Select(group => new
                 {
-                    GroupId = group.Key,
-                    GroupName = group
-                        .Select(cell => cell.GroupName)
-                        .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name))
-                        ?? $"Группа {group.Key}"
+                    GroupId = group.Id,
+                    GroupName = group.Name
                 })
                 .OrderBy(
                     group => group.GroupName,
                     StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
-            // Получаем дни, в которые есть занятия.
-            var days = cells
-                .GroupBy(cell => cell.DayOfWeek)
-                .OrderBy(day => day.Key)
-                .ToList();
+            // Учебные дни: понедельник - суббота.
+            var days = Enumerable.Range(1, 6).ToList();
+
+            // Все номера пар, которые должны отображаться в PDF.
+            var pairNumbers = Enumerable.Range(1, 6).ToList();
 
             var document = Document.Create(document =>
             {
                 document.Page(page =>
                 {
-                    page.Size(PageSizes.A4.Landscape());
+                    page.Size(PageSizes.A2.Landscape());
                     page.Margin(15);
 
                     page.DefaultTextStyle(style => style.FontSize(8));
@@ -70,12 +73,12 @@ namespace RestAPI.Services.Export
                             .FontSize(7);
                     });
 
-                    if (cells.Count == 0 || groups.Count == 0)
+                    if (groups.Count == 0)
                     {
                         page.Content()
                             .AlignCenter()
                             .AlignMiddle()
-                            .Text("Нет данных для формирования расписания.");
+                            .Text("В базе данных нет учебных групп.");
                     }
                     else
                     {
@@ -117,34 +120,36 @@ namespace RestAPI.Services.Export
                                     }
                                 });
 
-                                // Формируем строки по дням недели.
+                                // Формируем строки по всем дням недели.
                                 foreach (var day in days)
                                 {
-                                    var pairs = day
-                                        .GroupBy(cell => cell.PairNumber)
-                                        .OrderBy(pair => pair.Key)
-                                        .ToList();
-
-                                    // Объединяем ячейку дня по вертикали.
+                                    // Ячейка дня объединяется по количеству всех пар.
                                     table.Cell()
-                                        .RowSpan((uint)pairs.Count)
+                                        .RowSpan((uint)pairNumbers.Count)
                                         .Element(DayCellStyle)
-                                        .Text(GetDayName(day.Key))
+                                        .Text(GetDayName(day))
                                         .Bold();
 
-                                    foreach (var pair in pairs)
+                                    // Последовательно выводим все номера пар.
+                                    foreach (var pairNumber in pairNumbers)
                                     {
                                         table.Cell()
                                             .Element(PairCellStyle)
-                                            .Text(pair.Key.ToString());
+                                            .Text(pairNumber.ToString());
 
-                                        // Получаем занятия каждой группы
-                                        // для текущего дня и номера пары.
+                                        // Получаем занятия текущей пары.
+                                        var pairCells = cells
+                                            .Where(cell =>
+                                                cell.DayOfWeek == day &&
+                                                cell.PairNumber == pairNumber)
+                                            .ToList();
+
+                                        // Формируем список занятий для каждой группы.
                                         var groupEntries = new List<List<ScheduleCell>>();
 
                                         foreach (var group in groups)
                                         {
-                                            var entries = pair
+                                            var entries = pairCells
                                                 .Where(cell => cell.GroupId == group.GroupId)
                                                 .OrderBy(cell => cell.ScheduleId)
                                                 .ThenBy(cell => cell.TypeWeek)
@@ -154,14 +159,14 @@ namespace RestAPI.Services.Export
                                             groupEntries.Add(entries);
                                         }
 
+                                        // Заполняем ячейки групп.
                                         int groupIndex = 0;
 
                                         while (groupIndex < groups.Count)
                                         {
                                             var currentEntries = groupEntries[groupIndex];
 
-                                            // Если у группы нет занятия,
-                                            // создаём пустую ячейку.
+                                            // Если занятий нет, выводим пустую ячейку.
                                             if (currentEntries.Count == 0)
                                             {
                                                 table.Cell()
@@ -174,8 +179,8 @@ namespace RestAPI.Services.Export
                                                 continue;
                                             }
 
-                                            // Проверяем, можно ли объединить
-                                            // соседние группы в одну ячейку.
+                                            // Проверяем возможность объединения
+                                            // соседних групп в одну ячейку.
                                             int span = 1;
 
                                             while (
@@ -244,7 +249,11 @@ namespace RestAPI.Services.Export
 
             if (entries.Count == 0)
             {
-                cell.Text("");
+                cell.AlignCenter()
+                    .AlignMiddle()
+                    .Text("—")
+                    .FontColor(Colors.Grey.Darken1);
+
                 return;
             }
 
@@ -308,6 +317,16 @@ namespace RestAPI.Services.Export
                     .FontSize(6)
                     .Bold()
                     .FontColor(Colors.Grey.Darken2);
+
+                if (lessons.Count == 0)
+                {
+                    column.Item()
+                        .AlignCenter()
+                        .Text("—")
+                        .FontSize(6);
+
+                    return;
+                }
 
                 foreach (var lesson in lessons)
                 {

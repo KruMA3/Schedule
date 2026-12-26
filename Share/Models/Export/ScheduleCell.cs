@@ -67,5 +67,10 @@ namespace RestAPI.Models.Export
         /// Разделение группы: вся группа, первая подгруппа или вторая подгруппа
         /// </summary>
         public GroupScope GroupScope { get; set; }
+
+        /// <summary>
+        /// Дата
+        /// </summary>
+        public DateOnly Date { get; set; }
     }
 }

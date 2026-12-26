@@ -198,34 +198,61 @@ namespace RestAPI.Controllers
         }
 
         /// <summary>
-        /// Формируем и скачиваем PDF-файл с расписанием .
+        /// Формирует и скачивает PDF-файл с расписанием на выбранную неделю.
         /// </summary>
-        /// <param name="id">Идентификатор занятия.</param>
+        /// <param name="date">Дата, по которой определяется нужная учебная неделя.</param>
         /// <response code="200">Файл успешно сформирован.</response>
+        /// <response code="400">Некорректная дата.</response>
         /// <response code="500">Ошибка при формировании PDF-файла.</response>
         [HttpGet("export/pdf")]
         [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> ExportPdf()
+        public async Task<IActionResult> ExportPdf([FromQuery] DateOnly date)
         {
             try
             {
-                var cells = await _service.GetAllForPdfAsync();
+                // Определяем понедельник выбранной недели.
+                int daysFromMonday = ((int)date.DayOfWeek + 6) % 7;
+                var monday = date.AddDays(-daysFromMonday);
 
+                // Учебная неделя заканчивается в субботу.
+                var saturday = monday.AddDays(5);
+
+                // Получаем занятия за выбранную неделю.
+                var cells = await _service.GetForPdfAsync(monday, saturday);
+
+                // Получаем все учебные группы из базы данных.
+                var groups = await _service.GetAllGroupsForPdfAsync();
+
+                // Если в базе нет ни одной группы,
+                // формировать таблицу расписания бессмысленно.
+                if (groups.Count == 0)
+                {
+                    return NotFound("В базе данных нет учебных групп.");
+                }
+
+                // Формируем PDF с занятиями и всеми учебными группами.
                 var pdf = _pdfExportService.ExportSchedule(
-                    "Расписание занятий",
-                    cells);
+                    $"Расписание занятий ({monday:dd.MM.yyyy} - {saturday:dd.MM.yyyy})",
+                    cells,
+                    groups);
 
+                // Возвращаем PDF-файл для скачивания.
                 return File(
                     pdf,
                     "application/pdf",
-                    "Расписание.pdf");
+                    $"Расписание_{monday:dd.MM.yyyy}.pdf");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Ошибка при формировании PDF-файла");
-                return StatusCode(500, "Ошибка при формировании PDF-файла.");
+
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    "Ошибка при формировании PDF-файла.");
             }
         }
+
     }
 }

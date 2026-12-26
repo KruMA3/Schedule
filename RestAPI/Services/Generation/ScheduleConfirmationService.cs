@@ -248,6 +248,62 @@ public sealed class ScheduleConfirmationService
             };
         }
 
+        var requestedDates = request.Lessons
+            .Select(x => x.Date)
+            .Distinct()
+            .ToArray();
+
+        var minDate = requestedDates.Min().ToDateTime(TimeOnly.MinValue);
+        var maxDateExclusive = requestedDates.Max()
+            .AddDays(1)
+            .ToDateTime(TimeOnly.MinValue);
+
+        var existingSchedules = await _context.Schedule
+            .AsNoTracking()
+            .Where(s =>
+                s.AcademicTerm == request.AcademicTermNumber &&
+                s.Date >= minDate &&
+                s.Date < maxDateExclusive)
+            .Include(s => s.ScheduleTeachers)
+                .ThenInclude(st => st.TeacherSubjects)
+            .ToListAsync(cancellationToken);
+
+        foreach (var lesson in request.Lessons)
+        {
+            var incomingGroupScope = lesson.GroupPart switch
+            {
+                GroupPart.WholeGroup => Share.Enum.GroupScope.WholeGroup,
+                GroupPart.FirstSubgroup => Share.Enum.GroupScope.FirstSubgroup,
+                GroupPart.SecondSubgroup => Share.Enum.GroupScope.SecondSubgroup,
+                _ => throw new ArgumentOutOfRangeException(nameof(lesson.GroupPart))
+            };
+
+            bool alreadyExists = existingSchedules.Any(s =>
+                s.Date.Date == lesson.Date.ToDateTime(TimeOnly.MinValue).Date &&
+                s.NumberPair == lesson.NumberPair &&
+                s.ScheduleTeachers.Any(st =>
+                    st.TeacherSubjects.GroupId == lesson.GroupId) &&
+                (
+                    s.GroupScope == Share.Enum.GroupScope.WholeGroup ||
+                    incomingGroupScope == Share.Enum.GroupScope.WholeGroup ||
+                    s.GroupScope == incomingGroupScope
+                ));
+
+            if (alreadyExists)
+            {
+                return new ConfirmScheduleResponseDto
+                {
+                    Success = false,
+                    Message = "Расписание уже содержит занятия на указанную дату и пару.",
+                    Errors = new List<string>
+            {
+                $"Для группы {lesson.GroupId} уже сохранено занятие " +
+                $"на дату {lesson.Date}, пара {lesson.NumberPair}."
+            }
+                };
+            }
+        }
+
         var groupIds = request.Lessons
             .Select(x => x.GroupId)
             .Distinct()
@@ -361,7 +417,6 @@ public sealed class ScheduleConfirmationService
         }
         catch
         {
-            // При ошибке отменяем все изменения.
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }

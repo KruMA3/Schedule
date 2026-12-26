@@ -12,10 +12,14 @@ namespace RestAPI.Services
     public class ScheduleService
     {
         private readonly ScheduleDbContext _context;
+        private readonly ILogger<ScheduleService> _logger;
 
-        public ScheduleService(ScheduleDbContext context)
+        public ScheduleService(
+            ScheduleDbContext context,
+            ILogger<ScheduleService> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
         /// <summary>
@@ -106,7 +110,6 @@ namespace RestAPI.Services
             item.Date = model.Date;
             item.PairType = model.PairType;
 
-
             _context.ScheduleRooms.RemoveRange(item.ScheduleRooms);
             item.ScheduleRooms.Clear();
 
@@ -159,10 +162,9 @@ namespace RestAPI.Services
             return true;
         }
 
-
         /// <summary>
         /// Получает краткую информацию о занятии по идентификатору.
-        /// <summary>
+        /// </summary>
         public async Task<object?> GetInfoByIdAsync(int id)
         {
             return await _context.Schedule
@@ -175,13 +177,13 @@ namespace RestAPI.Services
                     DisciplineName = s.ScheduleTeachers
                         .Select(st => st.TeacherSubjects.Disciplines.Name)
                         .FirstOrDefault(),
-                    
+
                     Date = s.Date,
 
                     StartTiem = s.ScheduleRooms
                         .Select(sr => (TimeSpan?)sr.Room.Sectors.StartTime)
                         .FirstOrDefault(),
-                    
+
                     EndTime = s.ScheduleRooms
                         .Select(sr => (TimeSpan?)sr.Room.Sectors.EndTime)
                         .FirstOrDefault(),
@@ -190,12 +192,24 @@ namespace RestAPI.Services
         }
 
         /// <summary>
-        /// Получает список занятий для экспорта в PDF.
+        /// Получает список занятий за выбранный период для экспорта в PDF.
         /// </summary>
-        public async Task<List<ScheduleCell>> GetAllForPdfAsync()
+        public async Task<List<ScheduleCell>> GetForPdfAsync(
+            DateOnly from,
+            DateOnly to)
         {
+            if (from > to)
+            {
+                throw new ArgumentException(
+                    "Начальная дата не может быть позже конечной.");
+            }
+
+            var startDate = from.ToDateTime(TimeOnly.MinValue);
+            var endDateExclusive = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
             var schedules = await _context.Schedule
                 .AsNoTracking()
+                .Where(s => s.Date >= startDate && s.Date < endDateExclusive)
                 .Include(s => s.ScheduleRooms)
                     .ThenInclude(sr => sr.Room)
                 .Include(s => s.ScheduleTeachers)
@@ -207,9 +221,14 @@ namespace RestAPI.Services
                 .Include(s => s.ScheduleTeachers)
                     .ThenInclude(st => st.TeacherSubjects)
                         .ThenInclude(ts => ts.Teacher)
-
                 .ToListAsync();
-            
+
+            _logger.LogInformation(
+                "Найдено записей Schedule за период {From} - {To}: {Count}",
+                from,
+                to,
+                schedules.Count);
+
             var cells = new List<ScheduleCell>();
 
             foreach (var schedule in schedules)
@@ -226,13 +245,22 @@ namespace RestAPI.Services
                     .Where(st => st.TeacherSubjects?.Group != null)
                     .GroupBy(st => st.TeacherSubjects!.GroupId);
 
+                if (!groups.Any())
+                {
+                    _logger.LogWarning(
+                        "Занятие с ID {ScheduleId} не имеет связанной группы.",
+                        schedule.Id);
+
+                    continue;
+                }
+
                 foreach (var group in groups)
                 {
-                    var teacherSubject = group
+                    var teacherSubjects = group
                         .Select(st => st.TeacherSubjects!)
                         .ToList();
 
-                    var firstTeacherSubject = teacherSubject.First();
+                    var firstTeacherSubject = teacherSubjects.First();
 
                     var cell = new ScheduleCell
                     {
@@ -240,6 +268,7 @@ namespace RestAPI.Services
                         GroupId = group.Key,
                         GroupName = firstTeacherSubject.Group.Name,
 
+                        Date = DateOnly.FromDateTime(schedule.Date),
                         DayOfWeek = schedule.DayOfWeek,
                         PairNumber = schedule.NumberPair,
 
@@ -248,14 +277,14 @@ namespace RestAPI.Services
                         GroupScope = schedule.GroupScope,
                         AcademicTerm = schedule.AcademicTerm,
 
-                        DisciplineNames = teacherSubject
+                        DisciplineNames = teacherSubjects
                             .Where(ts => ts.Disciplines != null)
                             .Select(ts => ts.Disciplines.Name)
                             .Where(name => !string.IsNullOrEmpty(name))
                             .Distinct()
                             .ToList(),
-                        
-                        TeacherNames = teacherSubject
+
+                        TeacherNames = teacherSubjects
                             .Where(ts => ts.Teacher != null)
                             .Select(ts => string.Join(" ",
                                 new[]
@@ -270,14 +299,37 @@ namespace RestAPI.Services
 
                         RoomNumbers = roomNumbers.ToList()
                     };
+
                     cells.Add(cell);
                 }
             }
+
+            _logger.LogInformation(
+                "Сформировано ячеек для PDF: {Count}",
+                cells.Count);
+
             return cells
-                .OrderBy(cell => cell.DayOfWeek)
+                .OrderBy(cell => cell.Date)
                 .ThenBy(cell => cell.PairNumber)
                 .ThenBy(cell => cell.GroupName)
                 .ToList();
+        }
+
+        /// <summary>
+        /// Получает список всех учебных групп для экспорта расписания.
+        /// </summary>
+        public async Task<List<Group>> GetAllGroupsForPdfAsync()
+        {
+            var groups = await _context.Group
+                .AsNoTracking()
+                .OrderBy(group => group.Name)
+                .ToListAsync();
+
+            _logger.LogInformation(
+                "Получено групп для PDF: {Count}",
+                groups.Count);
+
+            return groups;
         }
     }
 }
