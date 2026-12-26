@@ -2,14 +2,10 @@
 
 namespace WPF.Models.Generation
 {
-    /// <summary>
-    /// Результат генерации расписания.
-    /// Соответствует ответу POST /api/ScheduleGeneration/generate.
-    /// </summary>
     public class GenerationResult
     {
         [JsonPropertyName("status")]
-        public string Status { get; set; } = "Failed"; 
+        public string Status { get; set; } = "Failed";
 
         [JsonPropertyName("lessons")]
         public List<GeneratedLesson> Lessons { get; set; } = new();
@@ -29,8 +25,8 @@ namespace WPF.Models.Generation
         [JsonPropertyName("roomId")] public int RoomId { get; set; }
         [JsonPropertyName("date")] public DateOnly Date { get; set; }
         [JsonPropertyName("timeSlotId")] public int TimeSlotId { get; set; }
-        [JsonPropertyName("type")] public string Type { get; set; } = "Practice";           
-        [JsonPropertyName("groupPart")] public string GroupPart { get; set; } = "WholeGroup"; 
+        [JsonPropertyName("type")] public string Type { get; set; } = "Practice";
+        [JsonPropertyName("groupPart")] public string GroupPart { get; set; } = "WholeGroup";
     }
 
     public class UnplacedTask

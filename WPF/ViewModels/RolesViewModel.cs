@@ -1,8 +1,10 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Data;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Share.Models;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Data;
 using WPF.Services;
 
 namespace WPF.ViewModels
@@ -43,9 +45,17 @@ namespace WPF.ViewModels
                 View.Refresh();
                 Logger.Info($"Роли загружены: {Items.Count}");
             }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при загрузке ролей", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки ролей", ex);
+                MessageBox.Show($"Ошибка загрузки:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

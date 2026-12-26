@@ -1,7 +1,7 @@
 ﻿<Window x:Class="WPF.ScheduleConstructorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Составление расписания — неделя"
+        Title="Составление расписания"
         MinWidth="1100" MinHeight="650"
         Width="1400" Height="800"
         WindowStartupLocation="CenterScreen"
@@ -12,14 +12,14 @@
                 <TextBlock Text="Составление расписания" Foreground="White" FontSize="18"
                            FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0"/>
 
-                <TextBlock Text="Неделя с:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                <DatePicker x:Name="WeekStartPicker" Width="130" Margin="0,0,12,0"
-                            SelectedDateChanged="WeekStartPicker_Changed"/>
-
                 <TextBlock Text="Семестр с:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <DatePicker x:Name="SemesterStartPicker" Width="120" Margin="0,0,8,0"/>
                 <TextBlock Text="по:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <DatePicker x:Name="SemesterEndPicker" Width="120" Margin="0,0,12,0"/>
+
+                <TextBlock Text="Неделя (отображение):" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <DatePicker x:Name="WeekStartPicker" Width="130" Margin="0,0,12,0"
+                            SelectedDateChanged="WeekStartPicker_Changed"/>
 
                 <TextBlock Text="Режим:" Foreground="White" VerticalAlignment="Center" Margin="8,0,4,0"/>
                 <RadioButton x:Name="ModeScheduleRadio" Content="Расписание"

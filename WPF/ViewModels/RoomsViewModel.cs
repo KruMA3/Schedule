@@ -1,9 +1,11 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Data;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Share.Models;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Data;
 using WPF.Services;
 
 namespace WPF.ViewModels
@@ -65,16 +67,47 @@ namespace WPF.ViewModels
                 View.Refresh();
                 Logger.Info($"Аудитории загружены: {Items.Count}");
             }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при загрузке аудиторий", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки аудиторий", ex);
+                MessageBox.Show($"Ошибка загрузки:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
-            if (string.IsNullOrWhiteSpace(Number)) return;
+            if (string.IsNullOrWhiteSpace(Number))
+            {
+                MessageBox.Show("Номер помещения обязателен для заполнения.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (CountPlace <= 0)
+            {
+                MessageBox.Show("Количество мест должно быть больше нуля.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (IsEditMode && Selected != null)
+            {
+                if (!ConfirmDialog.Yes($"Вы уверены, что хотите сохранить изменения аудитории «{Selected.Number}»?"))
+                    return;
+            }
+            else
+            {
+                if (!ConfirmDialog.Yes($"Вы уверены, что хотите добавить аудиторию «{Number}»?"))
+                    return;
+            }
+
             try
             {
                 if (IsEditMode && Selected != null)
@@ -100,10 +133,20 @@ namespace WPF.ViewModels
                 }
                 ResetForm();
                 View.Refresh();
+                MessageBox.Show("Аудитория сохранена.", "Сохранение",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при сохранении аудитории", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка сохранения аудитории", ex);
+                MessageBox.Show($"Ошибка сохранения:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -118,17 +161,39 @@ namespace WPF.ViewModels
         [RelayCommand]
         private async Task DeleteAsync()
         {
-            if (Selected == null) return;
+            if (Selected == null)
+            {
+                MessageBox.Show("Выберите аудиторию для удаления.", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!ConfirmDialog.Delete($"аудиторию «{Selected.Number}»?"))
+                return;
+
             try
             {
                 await _api.DeleteRoomAsync(Selected.Id);
                 Logger.Info($"Аудитория удалена: Id={Selected.Id}");
                 Items.Remove(Selected);
-                Selected = null; ResetForm();
+                Selected = null;
+                ResetForm();
+                MessageBox.Show("Аудитория удалена.", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при удалении аудитории", ex);
+                MessageBox.Show(
+                    $"Не удалось удалить аудиторию:\n{ex.Message}\n\n" +
+                    "Возможно, на запись ссылаются связанные таблицы (ScheduleRooms/SubstitutionRooms).",
+                    "Удаление", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка удаления аудитории", ex);
+                MessageBox.Show($"Ошибка удаления:\n{ex.Message}", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

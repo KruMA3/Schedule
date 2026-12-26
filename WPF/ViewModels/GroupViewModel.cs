@@ -1,9 +1,11 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows.Data;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Share.Models;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Data;
 using WPF.Services;
 
 namespace WPF.ViewModels
@@ -69,16 +71,47 @@ namespace WPF.ViewModels
                 View.Refresh();
                 Logger.Info($"Группы загружены: {Items.Count}");
             }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при загрузке групп", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки групп", ex);
+                MessageBox.Show($"Ошибка загрузки:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
         [RelayCommand]
         private async Task SaveAsync()
         {
-            if (string.IsNullOrWhiteSpace(Name)) return;
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                MessageBox.Show("Название группы обязательно для заполнения.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(Specialty))
+            {
+                MessageBox.Show("Специальность обязательна для заполнения.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            if (IsEditMode && Selected != null)
+            {
+                if (!ConfirmDialog.Yes($"Вы уверены, что хотите сохранить изменения группы «{Selected.Name}»?"))
+                    return;
+            }
+            else
+            {
+                if (!ConfirmDialog.Yes($"Вы уверены, что хотите добавить группу «{Name}»?"))
+                    return;
+            }
+
             try
             {
                 if (IsEditMode && Selected != null)
@@ -108,10 +141,20 @@ namespace WPF.ViewModels
                 }
                 ResetForm();
                 View.Refresh();
+                MessageBox.Show("Группа сохранена.", "Сохранение",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при сохранении группы", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка сохранения группы", ex);
+                MessageBox.Show($"Ошибка сохранения:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -127,17 +170,39 @@ namespace WPF.ViewModels
         [RelayCommand]
         private async Task DeleteAsync()
         {
-            if (Selected == null) return;
+            if (Selected == null)
+            {
+                MessageBox.Show("Выберите группу для удаления.", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!ConfirmDialog.Delete($"группу «{Selected.Name}»?"))
+                return;
+
             try
             {
                 await _api.DeleteGroupAsync(Selected.Id);
                 Logger.Info($"Группа удалена: Id={Selected.Id}");
                 Items.Remove(Selected);
-                Selected = null; ResetForm();
+                Selected = null;
+                ResetForm();
+                MessageBox.Show("Группа удалена.", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при удалении группы", ex);
+                MessageBox.Show(
+                    $"Не удалось удалить группу:\n{ex.Message}\n\n" +
+                    "Возможно, на запись ссылаются связанные таблицы (TeacherSubjects).",
+                    "Удаление", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка удаления группы", ex);
+                MessageBox.Show($"Ошибка удаления:\n{ex.Message}", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

@@ -92,7 +92,7 @@ namespace WPF
             Loaded += async (_, _) =>
             {
                 _isSubstitutionMode = false;
-                Title = "Составление расписания — неделя";
+                Title = "Составление расписания";
                 _courseExpanded.Clear();
                 await LoadAsync();
             };
@@ -114,8 +114,8 @@ namespace WPF
 
             _isSubstitutionMode = ModeSubstitutionRadio.IsChecked == true;
             Title = _isSubstitutionMode
-                ? "Составление расписания — ЗАМЕНЫ (неделя)"
-                : "Составление расписания — неделя";
+                ? "Составление расписания — ЗАМЕНЫ"
+                : "Составление расписания";
 
             Logger.Info($"Режим конструктора: {(_isSubstitutionMode ? "Замена" : "Расписание")}");
 
@@ -383,11 +383,8 @@ namespace WPF
                 };
                 removeBtn.Click += async (_, _) =>
                 {
-                    var confirm = MessageBox.Show(
-                        $"Удалить пару «{r.PairNumber} пара ({r.SectorName}) | {r.TeacherName} | ауд. {r.RoomNumber}»?\n" +
-                        "Запись также будет удалена из БД.",
-                        "Удаление", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                    if (confirm != MessageBoxResult.Yes) return;
+                    if (!ConfirmDialog.Delete($"пару «{r.PairNumber} пара ({r.SectorName}) | {r.TeacherName} | ауд. {r.RoomNumber}»?\nЗапись также будет удалена из БД."))
+                        return;
 
                     await DeleteRowFromDbAsync(r);
                     _rows.Remove(r);
@@ -568,6 +565,9 @@ namespace WPF
 
                 if (!CanAdd(g, dayOfWeek, dayName, pairNumber, sectorName, ts, room, typeWeek, groupScope)) return;
 
+                if (!ConfirmDialog.Add($"пару «{pairNumber} пара ({sectorName}) | {ts.TeacherName} | ауд. {room.Number}» для группы «{g.Name}» в {dayName}?"))
+                    return;
+
                 _rows.Add(new ScheduleRow
                 {
                     DayOfWeek = dayOfWeek,
@@ -702,6 +702,16 @@ namespace WPF
 
         private void Clear_Click(object sender, RoutedEventArgs e)
         {
+            if (_rows.Count == 0)
+            {
+                MessageBox.Show("Строки конструктора уже пусты.", "Очистка",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!ConfirmDialog.Yes($"Вы уверены, что хотите очистить все строки конструктора ({_rows.Count})?"))
+                return;
+
             _rows.Clear();
             Build();
             Logger.Info("Строки конструктора очищены");
@@ -715,6 +725,9 @@ namespace WPF
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
+
+            if (!ConfirmDialog.Save($"расписание ({_rows.Count} пар) в БД?"))
+                return;
 
             int createdSchedule = 0;
             int createdSubstitution = 0;
@@ -859,6 +872,16 @@ namespace WPF
 
         private void ExportPdf_Click(object sender, RoutedEventArgs e)
         {
+            if (_rows.Count == 0)
+            {
+                MessageBox.Show("Нет данных для экспорта.", "Экспорт",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!ConfirmDialog.Yes($"Вы уверены, что хотите экспортировать расписание в PDF ({_rows.Count} пар)?"))
+                return;
+
             var cells = new List<ScheduleCell>();
 
             foreach (var r in _rows)
@@ -890,11 +913,13 @@ namespace WPF
 
         private void Close_Click(object sender, RoutedEventArgs e)
         {
+            if (!ConfirmDialog.Yes("Вы уверены, что хотите закрыть окно составления расписания?"))
+                return;
+
             Logger.Info("Окно составления расписания закрыто");
             Close();
         }
 
-        // ==================== Автогенерация ====================
 
         private async void AutoGenerate_Click(object sender, RoutedEventArgs e)
         {
@@ -915,11 +940,8 @@ namespace WPF
                 return;
             }
 
-            var confirm = MessageBox.Show(
-                $"Сгенерировать расписание на период {start:dd.MM.yyyy} — {end:dd.MM.yyyy}?\n" +
-                "Текущие строки будут заменены.",
-                "Автогенерация", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!ConfirmDialog.Generate($"{start:dd.MM.yyyy} — {end:dd.MM.yyyy}"))
+                return;
 
             try
             {

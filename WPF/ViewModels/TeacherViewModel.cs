@@ -10,9 +10,6 @@ using WPF.Services;
 
 namespace WPF.ViewModels
 {
-    /// <summary>
-    /// ViewModel страницы «Преподаватели». Только просмотр и синхронизация с внешним API.
-    /// </summary>
     public partial class TeacherViewModel : ObservableObject
     {
         private readonly ApiClient _api;
@@ -70,6 +67,10 @@ namespace WPF.ViewModels
         [RelayCommand]
         private async Task SynchronizeAsync()
         {
+            if (!ConfirmDialog.Yes("Вы уверены, что хотите запустить синхронизацию преподавателей с внешним API?"))
+                return;
+
+            IsBusy = true;
             try
             {
                 var result = await _api.SynchronizeTeachersAsync();
@@ -93,6 +94,10 @@ namespace WPF.ViewModels
                 Logger.Error("Ошибка синхронизации преподавателей", ex);
                 MessageBox.Show($"Ошибка синхронизации:\n{ex.Message}", "Ошибка",
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsBusy = false;
             }
         }
     }

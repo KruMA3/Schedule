@@ -1,11 +1,12 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Data;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Share.Enum;
 using Share.Models;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Data;
 using WPF.Services;
 
 namespace WPF.ViewModels
@@ -75,11 +76,17 @@ namespace WPF.ViewModels
                 View.Refresh();
                 Logger.Info($"Расписание загружено: {Items.Count}");
             }
+            catch (HttpRequestException ex)
+            {
+                Logger.Error("Ошибка API при загрузке расписания", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка загрузки расписания", ex);
-                MessageBox.Show($"Ошибка загрузки расписания:\n{ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Ошибка загрузки:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -88,21 +95,32 @@ namespace WPF.ViewModels
         {
             if (NumberPair <= 0)
             {
-                MessageBox.Show("Номер пары должен быть больше нуля.",
-                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Номер пары должен быть больше нуля.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (AcademicTerm <= 0)
             {
-                MessageBox.Show("Номер семестра должен быть больше нуля.",
-                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Номер семестра должен быть больше нуля.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (DayOfWeek < 1 || DayOfWeek > 7)
             {
-                MessageBox.Show("День недели должен быть от 1 до 7.",
-                    "Проверка", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("День недели должен быть от 1 до 7.", "Проверка",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
+            }
+
+            if (IsEditMode && Selected != null)
+            {
+                if (!ConfirmDialog.Yes($"Вы уверены, что хотите сохранить изменения занятия #{Selected.Id}?"))
+                    return;
+            }
+            else
+            {
+                if (!ConfirmDialog.Yes("Вы уверены, что хотите добавить занятие?"))
+                    return;
             }
 
             try
@@ -116,13 +134,7 @@ namespace WPF.ViewModels
                     Selected.TypeWeek = TypeWeek;
                     Selected.Date = Date;
                     Selected.PairType = PairType;
-                    var ok = await _api.UpdateScheduleAsync(Selected.Id, Selected);
-                    if (!ok)
-                    {
-                        MessageBox.Show("Не удалось обновить занятие.",
-                            "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                        return;
-                    }
+                    await _api.UpdateScheduleAsync(Selected.Id, Selected);
                     Logger.Info($"Занятие обновлено: Id={Selected.Id}");
                 }
                 else
@@ -142,12 +154,20 @@ namespace WPF.ViewModels
                 }
                 ResetForm();
                 View.Refresh();
+                MessageBox.Show("Занятие сохранено.", "Сохранение",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при сохранении занятия", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка сохранения занятия", ex);
-                MessageBox.Show($"Ошибка сохранения занятия:\n{ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Ошибка сохранения:\n{ex.Message}", "Ошибка",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -169,12 +189,15 @@ namespace WPF.ViewModels
         [RelayCommand]
         private async Task DeleteAsync()
         {
-            if (Selected == null) return;
+            if (Selected == null)
+            {
+                MessageBox.Show("Выберите занятие для удаления.", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
 
-            var confirm = MessageBox.Show(
-                $"Удалить занятие #{Selected.Id}?",
-                "Подтверждение", MessageBoxButton.YesNo, MessageBoxImage.Question);
-            if (confirm != MessageBoxResult.Yes) return;
+            if (!ConfirmDialog.Delete($"занятие #{Selected.Id}?"))
+                return;
 
             try
             {
@@ -183,12 +206,22 @@ namespace WPF.ViewModels
                 Items.Remove(Selected);
                 Selected = null;
                 ResetForm();
+                MessageBox.Show("Занятие удалено.", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при удалении занятия", ex);
+                MessageBox.Show(
+                    $"Не удалось удалить занятие:\n{ex.Message}\n\n" +
+                    "Возможно, на запись ссылаются связанные таблицы (ScheduleRooms/ScheduleTeachers).",
+                    "Удаление", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
                 Logger.Error("Ошибка удаления занятия", ex);
-                MessageBox.Show($"Не удалось удалить занятие:\n{ex.Message}",
-                    "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Ошибка удаления:\n{ex.Message}", "Удаление",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
