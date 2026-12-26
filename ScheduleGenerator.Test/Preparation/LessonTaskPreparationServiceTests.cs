@@ -1,81 +1,101 @@
-﻿
-using ScheduleGenerator.Models.Input;
+﻿using ScheduleGenerator.Models;
+using ScheduleGenerator.Models.Internal;
 using ScheduleGenerator.Preparation;
 
 namespace ScheduleGenerator.Test.Preparation;
 
 /// <summary>
-/// Содержит тесты для проверки подготовки временных интервалов.
+/// Содержит тесты для проверки подготовки заданий на проведение занятий.
 /// </summary>
-public sealed class LessonPreparationServiceTests
+public sealed class LessonTaskPreparationServiceTests
 {
-    private readonly LessonPreparationService _service = new();
+    private readonly LessonTaskPreparationService _service = new();
 
-    #region PrepareTimeSlots — корректное преобразование данных
+    #region Prepare — разбиение академических часов на задания
 
-    [Fact]
-    public void PrepareTimeSlots_ValidInput_ReturnsMappedTimeSlots()
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 1, 2)]
+    [InlineData(3, 2, 3)]
+    [InlineData(4, 2, 4)]
+    [InlineData(5, 3, 5)]
+    [InlineData(6, 3, 6)]
+    public void Prepare_ShouldSplitAcademicHoursCorrectly(
+        int academicHours,
+        int expectedTaskCount,
+        int expectedTotalHours)
     {
-        var input = new List<TimeSlotInput>
+        var requirements = new[]
         {
-            new()
-            {
-                Id = 1,
-                Name = "Первая пара",
-                SectorName = "Утренний сектор",
-                NumberPair = 1,
-                StartTime = new TimeOnly(8, 30),
-                EndTime = new TimeOnly(10, 0)
-            },
-            new()
-            {
-                Id = 2,
-                Name = "Вторая пара",
-                SectorName = "Утренний сектор",
-                NumberPair = 2,
-                StartTime = new TimeOnly(10, 10),
-                EndTime = new TimeOnly(11, 40)
-            }
+            CreateRequirement(academicHours)
         };
 
-        var result = _service.PrepareTimeSlots(input);
+        var result = _service.Prepare(requirements);
 
-        Assert.Equal(2, result.Count);
+        Assert.Equal(expectedTaskCount, result.Count);
+        Assert.Equal(
+            expectedTotalHours,
+            result.Sum(task => task.DurationAcademicHours));
 
-        Assert.Equal(1, result[0].Id);
-        Assert.Equal("Первая пара", result[0].Name);
-        Assert.Equal("Утренний сектор", result[0].SectorName);
-        Assert.Equal(1, result[0].NumberPair);
-        Assert.Equal(new TimeOnly(8, 30), result[0].StartTime);
-        Assert.Equal(new TimeOnly(10, 0), result[0].EndTime);
-
-        Assert.Equal(2, result[1].Id);
-        Assert.Equal("Вторая пара", result[1].Name);
-        Assert.Equal("Утренний сектор", result[1].SectorName);
-        Assert.Equal(2, result[1].NumberPair);
-        Assert.Equal(new TimeOnly(10, 10), result[1].StartTime);
-        Assert.Equal(new TimeOnly(11, 40), result[1].EndTime);
+        Assert.All(result, task =>
+        {
+            Assert.Equal(1, task.TeacherId);
+            Assert.Equal(2, task.GroupId);
+            Assert.Equal(3, task.DisciplineId);
+            Assert.Equal(LessonType.Practice, task.Type);
+        });
     }
 
     #endregion
 
-    #region PrepareTimeSlots — обработка пустых и некорректных данных
+    #region Prepare — обработка пустых и некорректных данных
 
     [Fact]
-    public void PrepareTimeSlots_InputIsNull_ThrowsArgumentNullException()
+    public void Prepare_RequirementsAreEmpty_ReturnsEmptyList()
     {
-        Assert.Throws<ArgumentNullException>(() =>
-            _service.PrepareTimeSlots(null!));
+        var result = _service.Prepare(
+            Array.Empty<LessonRequirement>());
+
+        Assert.Empty(result);
     }
 
     [Fact]
-    public void PrepareTimeSlots_InputIsEmpty_ReturnsEmptyList()
+    public void Prepare_RequirementsAreNull_ThrowsArgumentNullException()
     {
-        var input = new List<TimeSlotInput>();
+        Assert.Throws<ArgumentNullException>(() =>
+            _service.Prepare(null!));
+    }
 
-        var result = _service.PrepareTimeSlots(input);
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(-5)]
+    public void Prepare_DurationIsNotPositive_ThrowsArgumentOutOfRangeException(
+        int academicHours)
+    {
+        var requirements = new[]
+        {
+            CreateRequirement(academicHours)
+        };
 
-        Assert.Empty(result);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            _service.Prepare(requirements));
+    }
+
+    #endregion
+
+    #region Вспомогательные методы
+
+    private static LessonRequirement CreateRequirement(int academicHours)
+    {
+        return new LessonRequirement
+        {
+            TeacherId = 1,
+            GroupId = 2,
+            DisciplineId = 3,
+            Type = LessonType.Practice,
+            DurationAcademicHours = academicHours
+        };
     }
 
     #endregion

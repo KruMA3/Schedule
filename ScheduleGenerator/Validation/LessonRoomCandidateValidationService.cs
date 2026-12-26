@@ -70,7 +70,7 @@ public sealed class LessonRoomCandidateValidationService
             Date = candidate.Candidate.Date,
             TimeSlotId = candidate.Candidate.TimeSlot.Id,
             Type = lessonTask.Type,
-            GroupPart = GroupPart.WholeGroup
+            GroupPart = lessonTask.GroupPart
         };
 
         if (_constraints.HasRoomCapacityConflict(

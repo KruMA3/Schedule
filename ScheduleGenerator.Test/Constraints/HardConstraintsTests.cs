@@ -50,17 +50,42 @@ public sealed class HardConstraintsTests
         int startHour,
         int startMinute,
         int endHour,
-        int endMinute)
+        int endMinute,
+        int id = 1)
     {
         return new TimeSlot
         {
-            Id = 1,
+            Id = id,
             Name = "Тестовая пара",
             SectorName = "А",
             NumberPair = 1,
             StartTime = new TimeOnly(startHour, startMinute),
             EndTime = new TimeOnly(endHour, endMinute)
         };
+    }
+
+    /// <summary>
+    /// Создаёт набор временных интервалов с указанными ID.
+    /// Каждый следующий интервал начинается после предыдущего.
+    /// </summary>
+    private static TimeSlot[] CreateDailyLimitTimeSlots(params int[] ids)
+    {
+        var startTime = new TimeOnly(8, 30);
+
+        return ids.Select((id, index) =>
+        {
+            var start = startTime.AddMinutes(index * 90);
+
+            return new TimeSlot
+            {
+                Id = id,
+                Name = $"Тестовая пара {index + 1}",
+                SectorName = "А",
+                NumberPair = index + 1,
+                StartTime = start,
+                EndTime = start.AddMinutes(90)
+            };
+        }).ToArray();
     }
 
     #endregion
@@ -431,6 +456,56 @@ public sealed class HardConstraintsTests
             lesson, group, room));
     }
 
+    [Fact]
+    public void HasRoomCapacityConflict_StudentsEqualRoomCapacity_ReturnsFalse()
+    {
+        var lesson = CreateLesson(
+            1, GroupPart.WholeGroup, new DateOnly(2026, 9, 1));
+
+        var group = new GroupInput
+        {
+            Id = 1,
+            Name = "ИС-21",
+            StudentCount = 30
+        };
+
+        var room = new RoomInput
+        {
+            Id = 1,
+            Number = "101",
+            Capacity = 30,
+            RoomTypeId = 1
+        };
+
+        Assert.False(_constraints.HasRoomCapacityConflict(
+            lesson, group, room));
+    }
+
+    [Fact]
+    public void HasRoomCapacityConflict_SecondSubgroupFitsRoom_ReturnsFalse()
+    {
+        var lesson = CreateLesson(
+            1, GroupPart.SecondSubgroup, new DateOnly(2026, 9, 1));
+
+        var group = new GroupInput
+        {
+            Id = 1,
+            Name = "ИС-21",
+            StudentCount = 35
+        };
+
+        var room = new RoomInput
+        {
+            Id = 1,
+            Number = "101",
+            Capacity = 17,
+            RoomTypeId = 1
+        };
+
+        Assert.False(_constraints.HasRoomCapacityConflict(
+            lesson, group, room));
+    }
+
     #endregion
 
     #region Проверка распределения студентов по подгруппам
@@ -652,8 +727,10 @@ public sealed class HardConstraintsTests
         var lesson = CreateLesson(
             3, GroupPart.WholeGroup, date, timeSlotId: 3);
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3);
+
         Assert.False(_constraints.HasTeacherDailyLimitConflict(
-            lesson, teacher, scheduledLessons));
+            lesson, teacher, scheduledLessons, timeSlots));
     }
 
     [Fact]
@@ -680,8 +757,10 @@ public sealed class HardConstraintsTests
         var lesson = CreateLesson(
             4, GroupPart.WholeGroup, date, timeSlotId: 4);
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4);
+
         Assert.True(_constraints.HasTeacherDailyLimitConflict(
-            lesson, teacher, scheduledLessons));
+            lesson, teacher, scheduledLessons, timeSlots));
     }
 
     [Fact]
@@ -708,8 +787,10 @@ public sealed class HardConstraintsTests
         var lesson = CreateLesson(
             3, GroupPart.WholeGroup, secondDate, timeSlotId: 3);
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3);
+
         Assert.False(_constraints.HasTeacherDailyLimitConflict(
-            lesson, teacher, scheduledLessons));
+            lesson, teacher, scheduledLessons, timeSlots));
     }
 
     [Fact]
@@ -735,8 +816,10 @@ public sealed class HardConstraintsTests
         var lesson = CreateLesson(
             3, GroupPart.WholeGroup, date, teacherId: 1, timeSlotId: 3);
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3);
+
         Assert.False(_constraints.HasTeacherDailyLimitConflict(
-            lesson, teacher, scheduledLessons));
+            lesson, teacher, scheduledLessons, timeSlots));
     }
 
     [Fact]
@@ -762,8 +845,42 @@ public sealed class HardConstraintsTests
         var lesson = CreateLesson(
             2, GroupPart.WholeGroup, date, timeSlotId: 2);
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2);
+
         Assert.False(_constraints.HasTeacherDailyLimitConflict(
-            lesson, teacher, scheduledLessons));
+            lesson, teacher, scheduledLessons, timeSlots));
+    }
+
+    [Fact]
+    public void HasTeacherDailyLimitConflict_DifferentIdsWithSameTime_CountsOnce()
+    {
+        var date = new DateOnly(2026, 9, 1);
+
+        var teacher = new TeacherInput
+        {
+            Id = 1,
+            FullName = "Иванов Иван Иванович",
+            MaxPairsPerDay = 1,
+            AvailableTimeSlotIds = null,
+            PreferredTimeSlotIds = []
+        };
+
+        var scheduledLessons = new[]
+        {
+            CreateLesson(1, GroupPart.WholeGroup, date, timeSlotId: 1)
+        };
+
+        var lesson = CreateLesson(
+            2, GroupPart.WholeGroup, date, timeSlotId: 7);
+
+        var timeSlots = new[]
+        {
+            CreateSlot(8, 30, 10, 0, id: 1),
+            CreateSlot(8, 30, 10, 0, id: 7)
+        };
+
+        Assert.False(_constraints.HasTeacherDailyLimitConflict(
+            lesson, teacher, scheduledLessons, timeSlots));
     }
 
     #endregion
@@ -869,7 +986,7 @@ public sealed class HardConstraintsTests
     }
     #endregion
 
-    #region Проверка количества пар у группы в день 
+    #region Проверка количества пар у группы в день
 
     [Fact]
     public void HasGroupDailyLimitConflict_LimitNotReached_ReturnsFalse()
@@ -890,8 +1007,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4, 5);
+
         bool result = _constraints.HasGroupDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
@@ -915,8 +1034,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4, 5, 6);
+
         bool result = _constraints.HasGroupDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.True(result);
     }
@@ -938,8 +1059,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4, 5);
+
         bool result = _constraints.HasGroupDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
@@ -963,14 +1086,16 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4, 5);
+
         bool result = _constraints.HasGroupDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
 
     [Fact]
-    public void HasGroupDailyLimitConflict_DuplicateTimeSlot_CountsOnce()
+    public void HasGroupDailyLimitConflict_DifferentIdsWithSameTime_CountsOnce()
     {
         var date = new DateOnly(2026, 9, 7);
 
@@ -978,9 +1103,9 @@ public sealed class HardConstraintsTests
             groupId: 1,
             groupPart: GroupPart.WholeGroup,
             date: date,
-            timeSlotId: 5);
+            timeSlotId: 7);
 
-        var scheduledLessons = Enumerable.Range(1, 5)
+        var scheduledLessons = Enumerable.Range(0, 5)
             .Select(_ => CreateLesson(
                 groupId: 1,
                 groupPart: GroupPart.WholeGroup,
@@ -988,8 +1113,14 @@ public sealed class HardConstraintsTests
                 timeSlotId: 1))
             .ToList();
 
+        var timeSlots = new[]
+        {
+            CreateSlot(8, 30, 10, 0, id: 1),
+            CreateSlot(8, 30, 10, 0, id: 7)
+        };
+
         bool result = _constraints.HasGroupDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
@@ -1015,8 +1146,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3);
+
         bool result = _constraints.HasGroupDisciplineDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
@@ -1042,8 +1175,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4);
+
         bool result = _constraints.HasGroupDisciplineDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.True(result);
     }
@@ -1069,8 +1204,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4);
+
         bool result = _constraints.HasGroupDisciplineDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
@@ -1096,8 +1233,10 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4);
+
         bool result = _constraints.HasGroupDisciplineDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
@@ -1121,14 +1260,16 @@ public sealed class HardConstraintsTests
                 timeSlotId: slotId))
             .ToList();
 
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2, 3, 4);
+
         bool result = _constraints.HasGroupDisciplineDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
 
     [Fact]
-    public void HasGroupDisciplineDailyLimitConflict_DuplicateTimeSlot_CountsOnce()
+    public void HasGroupDisciplineDailyLimitConflict_DifferentIdsWithSameTime_CountsOnce()
     {
         var date = new DateOnly(2026, 9, 7);
 
@@ -1137,9 +1278,9 @@ public sealed class HardConstraintsTests
             groupPart: GroupPart.WholeGroup,
             date: date,
             disciplineId: 1,
-            timeSlotId: 2);
+            timeSlotId: 7);
 
-        var scheduledLessons = Enumerable.Range(1, 4)
+        var scheduledLessons = Enumerable.Range(0, 4)
             .Select(_ => CreateLesson(
                 groupId: 1,
                 groupPart: GroupPart.WholeGroup,
@@ -1148,11 +1289,69 @@ public sealed class HardConstraintsTests
                 timeSlotId: 1))
             .ToList();
 
+        var timeSlots = new[]
+        {
+            CreateSlot(8, 30, 10, 0, id: 1),
+            CreateSlot(8, 30, 10, 0, id: 7)
+        };
+
         bool result = _constraints.HasGroupDisciplineDailyLimitConflict(
-            lesson, scheduledLessons);
+            lesson, scheduledLessons, timeSlots);
 
         Assert.False(result);
     }
+
+    [Fact]
+    public void HasGroupDailyLimitConflict_DifferentSubgroupsInSameSlot_CountsOnce()
+    {
+        var date = new DateOnly(2026, 9, 7);
+
+        var lesson = CreateLesson(
+            1, GroupPart.SecondSubgroup, date, timeSlotId: 2);
+
+        var scheduledLessons = new[]
+        {
+        CreateLesson(1, GroupPart.FirstSubgroup, date, timeSlotId: 1),
+        CreateLesson(1, GroupPart.SecondSubgroup, date, timeSlotId: 1)
+    };
+
+        var timeSlots = CreateDailyLimitTimeSlots(1, 2);
+
+        Assert.False(_constraints.HasGroupDailyLimitConflict(
+            lesson, scheduledLessons, timeSlots));
+    }
+
+
+    [Fact]
+    public void HasGroupDisciplineDailyLimitConflict_DuplicateTimeSlots_CountsOnce()
+    {
+        var date = new DateOnly(2026, 9, 7);
+
+        var lesson = CreateLesson(
+            1, GroupPart.WholeGroup, date,
+            disciplineId: 1, timeSlotId: 7);
+
+        var scheduledLessons = new[]
+        {
+        CreateLesson(1, GroupPart.WholeGroup, date,
+            disciplineId: 1, timeSlotId: 1),
+        CreateLesson(1, GroupPart.WholeGroup, date,
+            disciplineId: 1, timeSlotId: 1),
+        CreateLesson(1, GroupPart.WholeGroup, date,
+            disciplineId: 1, timeSlotId: 2)
+    };
+
+        var timeSlots = new[]
+        {
+        CreateSlot(8, 30, 10, 0, id: 1),
+        CreateSlot(10, 0, 11, 30, id: 2),
+        CreateSlot(8, 30, 10, 0, id: 7)
+    };
+
+        Assert.False(_constraints.HasGroupDisciplineDailyLimitConflict(
+            lesson, scheduledLessons, timeSlots));
+    }
+
     #endregion
 
     #region Проверка учебных дней и границ семестра

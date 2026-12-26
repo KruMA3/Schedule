@@ -16,11 +16,12 @@ namespace ScheduleGenerator.Calendar
         /// <exception cref="ArgumentException">
         /// Возникает, если дата начала семестра позже даты окончания.
         /// </exception>
+
         public StudyCalendar Build(
             DateOnly semesterStart,
             DateOnly semesterEnd)
         {
-            if(semesterStart > semesterEnd)
+            if (semesterStart > semesterEnd)
             {
                 throw new ArgumentException(
                     "Дата начала семестра не может быть позже даты окончания.");
@@ -29,27 +30,50 @@ namespace ScheduleGenerator.Calendar
             var weeks = new List<StudyWeek>();
 
             var currentStart = semesterStart;
+
+            if (currentStart.DayOfWeek == DayOfWeek.Sunday)
+            {
+                if (currentStart == semesterEnd)
+                {
+                    return new StudyCalendar
+                    {
+                        SemesterStart = semesterStart,
+                        SemesterEnd = semesterEnd,
+                        Weeks = weeks.AsReadOnly()
+                    };
+                }
+
+                currentStart = currentStart.AddDays(1);
+            }
+
             var weekNumber = 1;
 
-            while(currentStart <= semesterEnd)
+            while (currentStart <= semesterEnd)
             {
-                int dayUntilSunday = ((int)DayOfWeek.Sunday - (int)currentStart.DayOfWeek + 7) % 7;
+                int dayUntilSunday =
+                    ((int)DayOfWeek.Sunday -
+                     (int)currentStart.DayOfWeek + 7) % 7;
+                int daysAvailable =
+                    semesterEnd.DayNumber - currentStart.DayNumber;
 
-                var currentEnd = currentStart.AddDays(dayUntilSunday);
+                int daysToAdd = Math.Min(dayUntilSunday, daysAvailable);
 
-                if (currentEnd > semesterEnd)
-                    currentEnd = semesterEnd;
+                var currentEnd = currentStart.AddDays(daysToAdd);
 
                 weeks.Add(new StudyWeek
                 {
                     Number = weekNumber,
                     DateStart = currentStart,
-                    DateEnd = currentEnd,
+                    DateEnd = currentEnd
                 });
+
+                if (currentEnd == semesterEnd)
+                    break;
 
                 currentStart = currentEnd.AddDays(1);
                 weekNumber++;
             }
+
             return new StudyCalendar
             {
                 SemesterStart = semesterStart,
@@ -57,6 +81,7 @@ namespace ScheduleGenerator.Calendar
                 Weeks = weeks.AsReadOnly()
             };
         }
+
 
 
         /// <summary>
@@ -70,14 +95,19 @@ namespace ScheduleGenerator.Calendar
 
             var studyDates = new List<DateOnly>();
 
-            for (var date = week.DateStart;
-                 date <= week.DateEnd;
-                 date = date.AddDays(1))
-            {
-                if (date.DayOfWeek == DayOfWeek.Sunday)
-                    continue;
+            var date = week.DateStart;
 
-                studyDates.Add(date);
+            while (true)
+            {
+                if (date.DayOfWeek != DayOfWeek.Sunday)
+                {
+                    studyDates.Add(date);
+                }
+
+                if (date == week.DateEnd)
+                    break;
+
+                date = date.AddDays(1);
             }
 
             return studyDates.AsReadOnly();

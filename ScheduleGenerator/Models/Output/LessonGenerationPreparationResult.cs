@@ -3,8 +3,8 @@
 namespace ScheduleGenerator.Models.Output
 { 
     /// <summary>
-  /// Содержит результаты подготовки данных перед генерацией расписания.
-  /// </summary>
+    /// Содержит результаты подготовки данных перед генерацией расписания.
+    /// </summary>
     public sealed class LessonGenerationPreparationResult
     {
         /// <summary>

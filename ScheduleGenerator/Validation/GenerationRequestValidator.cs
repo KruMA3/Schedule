@@ -1,4 +1,5 @@
-﻿using ScheduleGenerator.Models.Input;
+﻿
+using ScheduleGenerator.Models.Input;
 
 namespace ScheduleGenerator.Validation
 {
@@ -124,7 +125,15 @@ namespace ScheduleGenerator.Validation
                     assignment.CourseHours >= 0),
                 "Учебная нагрузка должна иметь корректные ID и неотрицательное количество часов.");
 
-            // 10. Проверяем уникальность идентификаторов.
+            // 10. Проверяем, что в каждом назначении есть хотя бы один вид нагрузки.
+            Ensure(
+                teachingAssignments.All(assignment =>
+                    assignment.LectureHours > 0 ||
+                    assignment.PracticeHours > 0 ||
+                    assignment.CourseHours > 0),
+                "Назначение преподавателя должно содержать хотя бы один вид учебной нагрузки.");
+
+            // 11. Проверяем уникальность идентификаторов.
             EnsureUniqueIds(groups, group => group.Id,
                 "Обнаружены повторяющиеся ID учебных групп.");
 
@@ -143,7 +152,7 @@ namespace ScheduleGenerator.Validation
             EnsureUniqueIds(teachingAssignments, assignment => assignment.Id,
                 "Обнаружены повторяющиеся ID записей учебной нагрузки.");
 
-            // 11. Формируем наборы ID для проверки связей.
+            // 12. Формируем наборы ID для проверки связей.
             var teacherIds = teachers
                 .Select(teacher => teacher.Id)
                 .ToHashSet();
@@ -160,7 +169,7 @@ namespace ScheduleGenerator.Validation
                 .Select(slot => slot.Id)
                 .ToHashSet();
 
-            // 12. Проверяем ссылки в учебной нагрузке.
+            // 13. Проверяем ссылки в учебной нагрузке.
             Ensure(
                 teachingAssignments.All(assignment =>
                     teacherIds.Contains(assignment.TeacherId) &&
@@ -168,7 +177,7 @@ namespace ScheduleGenerator.Validation
                     disciplineIds.Contains(assignment.DisciplineId)),
                 "В учебной нагрузке есть ссылка на отсутствующего преподавателя, группу или дисциплину.");
 
-            // 13. Проверяем доступность и предпочтения преподавателей.
+            // 14. Проверяем доступность и предпочтения преподавателей.
             foreach (var teacher in teachers)
             {
                 ValidateTimeSlotReferences(

@@ -27,10 +27,15 @@
         public required LessonType Type { get; init; }
 
         /// <summary>
+        /// Часть группы, для которой предназначено занятие.
+        /// По умолчанию занятие проводится для всей группы.
+        /// </summary>
+        public GroupPart GroupPart { get; init; } = GroupPart.WholeGroup;
+
+        /// <summary>
         /// Количество академических часов,
         /// которое необходимо провести в рамках задания.
         /// </summary>
         public required int DurationAcademicHours { get; init; }
     }
-
 }

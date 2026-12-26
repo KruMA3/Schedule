@@ -218,6 +218,7 @@ public sealed class LessonRoomCandidatePreparationServiceTests
         {
             WeeklyTask = new WeeklyLessonTask
             {
+                Id = 1,
                 Task = new LessonTask
                 {
                     TeacherId = 1,

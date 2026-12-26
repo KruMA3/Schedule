@@ -1,4 +1,5 @@
-﻿using ScheduleGenerator.Constraints;
+﻿
+using ScheduleGenerator.Constraints;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Models.Internal;
@@ -45,6 +46,38 @@ public sealed class LessonRoomCandidateValidationServiceTests
             new[] { CreateTimeSlot() });
 
         Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_FirstSubgroupFitsRoom_ReturnsTrue()
+    {
+        var candidate = CreateCandidate(
+            room: CreateRoom(capacity: 13),
+            groupPart: GroupPart.FirstSubgroup);
+
+        var result = _service.IsValid(
+            candidate,
+            new[] { CreateGroup(studentCount: 25) },
+            Array.Empty<GeneratedLesson>(),
+            new[] { CreateTimeSlot() });
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_SecondSubgroupFitsRoom_ReturnsTrue()
+    {
+        var candidate = CreateCandidate(
+            room: CreateRoom(capacity: 12),
+            groupPart: GroupPart.SecondSubgroup);
+
+        var result = _service.IsValid(
+            candidate,
+            new[] { CreateGroup(studentCount: 25) },
+            Array.Empty<GeneratedLesson>(),
+            new[] { CreateTimeSlot() });
+
+        Assert.True(result);
     }
 
     [Fact]
@@ -221,21 +254,25 @@ public sealed class LessonRoomCandidateValidationServiceTests
 
     #region Вспомогательные методы
 
+    /// <summary>
+    /// Создаёт кандидата на размещение занятия в аудитории.
+    /// </summary>
     private static LessonRoomCandidate CreateCandidate(
-        RoomInput? room = null)
+        RoomInput? room = null,
+        GroupPart groupPart = GroupPart.WholeGroup)
     {
-        var task = new LessonTask
-        {
-            TeacherId = 1,
-            GroupId = 1,
-            DisciplineId = 1,
-            Type = LessonType.Practice,
-            DurationAcademicHours = 2
-        };
-
         var weeklyTask = new WeeklyLessonTask
         {
-            Task = task,
+            Id = 1,
+            Task = new LessonTask
+            {
+                TeacherId = 1,
+                GroupId = 1,
+                DisciplineId = 1,
+                Type = LessonType.Practice,
+                DurationAcademicHours = 2,
+                GroupPart = groupPart
+            },
             WeekNumber = 1
         };
 
@@ -253,6 +290,9 @@ public sealed class LessonRoomCandidateValidationServiceTests
         };
     }
 
+    /// <summary>
+    /// Создаёт тестовую учебную группу.
+    /// </summary>
     private static GroupInput CreateGroup(int studentCount = 25)
     {
         return new GroupInput
@@ -263,6 +303,9 @@ public sealed class LessonRoomCandidateValidationServiceTests
         };
     }
 
+    /// <summary>
+    /// Создаёт тестовую аудиторию.
+    /// </summary>
     private static RoomInput CreateRoom(
         int roomTypeId = 2,
         int capacity = 30)
@@ -276,6 +319,9 @@ public sealed class LessonRoomCandidateValidationServiceTests
         };
     }
 
+    /// <summary>
+    /// Создаёт тестовый временной интервал.
+    /// </summary>
     private static TimeSlot CreateTimeSlot(
         int id = 1,
         TimeOnly? startTime = null,
@@ -292,6 +338,9 @@ public sealed class LessonRoomCandidateValidationServiceTests
         };
     }
 
+    /// <summary>
+    /// Создаёт уже размещённое занятие для проверки конфликтов.
+    /// </summary>
     private static GeneratedLesson CreateScheduledLesson(
         int roomId,
         int timeSlotId,

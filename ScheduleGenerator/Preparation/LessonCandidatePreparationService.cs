@@ -53,6 +53,12 @@ public sealed class LessonCandidatePreparationService
                 {
                     ArgumentNullException.ThrowIfNull(timeSlot);
 
+                    int requiredDurationMinutes =
+                        weeklyTask.Task.DurationAcademicHours * 45;
+
+                    if (timeSlot.DurationMinutes < requiredDurationMinutes)
+                        continue;
+
                     result.Add(new LessonCandidate
                     {
                         WeeklyTask = weeklyTask,

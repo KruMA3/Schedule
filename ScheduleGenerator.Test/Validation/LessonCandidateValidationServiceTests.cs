@@ -1,4 +1,5 @@
-﻿using ScheduleGenerator.Calendar;
+﻿
+using ScheduleGenerator.Calendar;
 using ScheduleGenerator.Constraints;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
@@ -27,7 +28,7 @@ public sealed class LessonCandidateValidationServiceTests
 
         for (int i = 0; i < count; i++)
         {
-            var startTime = new TimeOnly(8, 0).AddMinutes(i * 100);
+            var startTime = new TimeOnly(10, 10).AddMinutes(i * 100);
 
             result.Add(CreateTimeSlot(
                 i + 1,
@@ -43,12 +44,9 @@ public sealed class LessonCandidateValidationServiceTests
     [Fact]
     public void IsValid_ValidCandidate_ReturnsTrue()
     {
-        var calendar = CreateCalendar();
-        var candidate = CreateCandidate();
-
         var result = _service.IsValid(
-            candidate,
-            calendar,
+            CreateCandidate(),
+            CreateCalendar(),
             new List<TeacherInput> { CreateTeacher() },
             new List<TeacherSubjectInput> { CreateAssignment() },
             CreateTimeSlots(),
@@ -64,12 +62,12 @@ public sealed class LessonCandidateValidationServiceTests
     [Fact]
     public void IsValid_CandidateDateIsSunday_ReturnsFalse()
     {
-        var calendar = CreateCalendar();
-        var candidate = CreateCandidate(date: new DateOnly(2026, 9, 13));
+        var candidate = CreateCandidate(
+            date: new DateOnly(2026, 9, 13));
 
         var result = _service.IsValid(
             candidate,
-            calendar,
+            CreateCalendar(),
             new List<TeacherInput> { CreateTeacher() },
             new List<TeacherSubjectInput> { CreateAssignment() },
             CreateTimeSlots(),
@@ -81,12 +79,52 @@ public sealed class LessonCandidateValidationServiceTests
     [Fact]
     public void IsValid_CandidateHasIncorrectWeekNumber_ReturnsFalse()
     {
-        var calendar = CreateCalendar();
-        var candidate = CreateCandidate(weekNumber: 2);
+        var result = _service.IsValid(
+            CreateCandidate(weekNumber: 2),
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            CreateTimeSlots(),
+            new List<GeneratedLesson>());
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_CandidateDateIsOutsideSemester_ReturnsFalse()
+    {
+        var candidate = CreateCandidate(
+            date: new DateOnly(2026, 9, 14));
 
         var result = _service.IsValid(
             candidate,
-            calendar,
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            CreateTimeSlots(),
+            new List<GeneratedLesson>());
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_TimeSlotIsTooShort_ReturnsFalse()
+    {
+        var candidate = CreateCandidate();
+
+        candidate = new LessonCandidate
+        {
+            WeeklyTask = candidate.WeeklyTask,
+            Date = candidate.Date,
+            TimeSlot = CreateTimeSlot(
+                1,
+                new TimeOnly(8, 30),
+                new TimeOnly(9, 50))
+        };
+
+        var result = _service.IsValid(
+            candidate,
+            CreateCalendar(),
             new List<TeacherInput> { CreateTeacher() },
             new List<TeacherSubjectInput> { CreateAssignment() },
             CreateTimeSlots(),
@@ -117,6 +155,7 @@ public sealed class LessonCandidateValidationServiceTests
     public void IsValid_TeacherIsUnavailable_ReturnsFalse()
     {
         var teacher = CreateTeacher();
+
         teacher = new TeacherInput
         {
             Id = teacher.Id,
@@ -148,16 +187,18 @@ public sealed class LessonCandidateValidationServiceTests
                 timeSlotId: 2)
         };
 
+        var timeSlots = new List<TimeSlot>
+        {
+            CreateTimeSlot(1, new TimeOnly(8, 30), new TimeOnly(10, 0)),
+            CreateTimeSlot(2, new TimeOnly(9, 30), new TimeOnly(11, 0))
+        };
+
         var result = _service.IsValid(
             CreateCandidate(),
             CreateCalendar(),
             new List<TeacherInput> { CreateTeacher() },
             new List<TeacherSubjectInput> { CreateAssignment() },
-            new List<TimeSlot>
-            {
-                CreateTimeSlot(1, new TimeOnly(8, 30), new TimeOnly(10, 0)),
-                CreateTimeSlot(2, new TimeOnly(9, 30), new TimeOnly(11, 0))
-            },
+            timeSlots,
             scheduledLessons);
 
         Assert.False(result);
@@ -202,17 +243,115 @@ public sealed class LessonCandidateValidationServiceTests
                 timeSlotId: 2)
         };
 
+        var timeSlots = new List<TimeSlot>
+        {
+            CreateTimeSlot(1, new TimeOnly(8, 30), new TimeOnly(10, 0)),
+            CreateTimeSlot(2, new TimeOnly(9, 30), new TimeOnly(11, 0))
+        };
+
         var result = _service.IsValid(
             CreateCandidate(),
             CreateCalendar(),
             new List<TeacherInput> { CreateTeacher() },
             new List<TeacherSubjectInput> { CreateAssignment() },
-            new List<TimeSlot>
-            {
-                CreateTimeSlot(1, new TimeOnly(8, 30), new TimeOnly(10, 0)),
-                CreateTimeSlot(2, new TimeOnly(9, 30), new TimeOnly(11, 0))
-            },
+            timeSlots,
             scheduledLessons);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_DifferentSubgroupsCanStudyAtSameTime_ReturnsTrue()
+    {
+        var candidate = CreateCandidate(
+            groupPart: GroupPart.FirstSubgroup);
+
+        var scheduledLesson = CreateScheduledLesson(
+            teacherId: 2,
+            groupId: 1,
+            timeSlotId: 2,
+            groupPart: GroupPart.SecondSubgroup);
+
+        var timeSlots = new List<TimeSlot>
+        {
+            candidate.TimeSlot,
+            CreateTimeSlot(
+                2,
+                new TimeOnly(8, 30),
+                new TimeOnly(10, 0))
+        };
+
+        var result = _service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            timeSlots,
+            new List<GeneratedLesson> { scheduledLesson });
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_WholeGroupConflictsWithSubgroup_ReturnsFalse()
+    {
+        var candidate = CreateCandidate(
+            groupPart: GroupPart.WholeGroup);
+
+        var scheduledLesson = CreateScheduledLesson(
+            teacherId: 2,
+            groupId: 1,
+            timeSlotId: 2,
+            groupPart: GroupPart.FirstSubgroup);
+
+        var timeSlots = new List<TimeSlot>
+        {
+            candidate.TimeSlot,
+            CreateTimeSlot(
+                2,
+                new TimeOnly(8, 30),
+                new TimeOnly(10, 0))
+        };
+
+        var result = _service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            timeSlots,
+            new List<GeneratedLesson> { scheduledLesson });
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_SameSubgroupHasTimeConflict_ReturnsFalse()
+    {
+        var candidate = CreateCandidate(
+            groupPart: GroupPart.FirstSubgroup);
+
+        var scheduledLesson = CreateScheduledLesson(
+            teacherId: 2,
+            groupId: 1,
+            timeSlotId: 2,
+            groupPart: GroupPart.FirstSubgroup);
+
+        var timeSlots = new List<TimeSlot>
+        {
+            candidate.TimeSlot,
+            CreateTimeSlot(
+                2,
+                new TimeOnly(8, 30),
+                new TimeOnly(10, 0))
+        };
+
+        var result = _service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            timeSlots,
+            new List<GeneratedLesson> { scheduledLesson });
 
         Assert.False(result);
     }
@@ -235,6 +374,104 @@ public sealed class LessonCandidateValidationServiceTests
         Assert.False(result);
     }
 
+    [Fact]
+    public void IsValid_ScheduledLessonHasUnknownTimeSlot_ThrowsArgumentException()
+    {
+        var scheduledLessons = new List<GeneratedLesson>
+    {
+        CreateScheduledLesson(
+            teacherId: 2,
+            groupId: 2,
+            timeSlotId: 999)
+    };
+
+        var exception = Assert.Throws<ArgumentException>(() =>
+            _service.IsValid(
+                CreateCandidate(),
+                CreateCalendar(),
+                new List<TeacherInput> { CreateTeacher() },
+                new List<TeacherSubjectInput> { CreateAssignment() },
+                CreateTimeSlots(),
+                scheduledLessons));
+
+        Assert.Contains("999", exception.Message);
+    }
+
+
+    [Fact]
+    public void IsValid_TeacherAssignmentDoesNotMatchCandidate_ReturnsFalse()
+    {
+        var assignment = new TeacherSubjectInput
+        {
+            Id = 1,
+            TeacherId = 2, 
+            GroupId = 1,
+            DisciplineId = 1,
+            LectureHours = 0,
+            PracticeHours = 20,
+            CourseHours = 0
+        };
+
+        var result = _service.IsValid(
+            CreateCandidate(),
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { assignment },
+            CreateTimeSlots(),
+            new List<GeneratedLesson>());
+
+        Assert.False(result);
+    }
+    #endregion
+
+    #region IsValid — дневные ограничения учебной группы
+
+    [Fact]
+    public void IsValid_GroupExceedsDailyLimit_ReturnsFalse()
+    {
+        var scheduledLessons = Enumerable.Range(2, 5)
+            .Select(id => CreateScheduledLesson(
+                teacherId: 2,
+                groupId: 1,
+                timeSlotId: id))
+            .ToList();
+
+        var timeSlots = CreateSequentialTimeSlots(6);
+
+        var result = _service.IsValid(
+            CreateCandidate(),
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            timeSlots,
+            scheduledLessons);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_GroupExceedsDisciplineDailyLimit_ReturnsFalse()
+    {
+        var scheduledLessons = Enumerable.Range(2, 3)
+            .Select(id => CreateScheduledLesson(
+                teacherId: 2,
+                groupId: 1,
+                timeSlotId: id))
+            .ToList();
+
+        var timeSlots = CreateSequentialTimeSlots(4);
+
+        var result = _service.IsValid(
+            CreateCandidate(),
+            CreateCalendar(),
+            new List<TeacherInput> { CreateTeacher() },
+            new List<TeacherSubjectInput> { CreateAssignment() },
+            timeSlots,
+            scheduledLessons);
+
+        Assert.False(result);
+    }
+
     #endregion
 
     #region Вспомогательные методы
@@ -248,19 +485,22 @@ public sealed class LessonCandidateValidationServiceTests
 
     private static LessonCandidate CreateCandidate(
         int weekNumber = 1,
-        DateOnly? date = null)
+        DateOnly? date = null,
+        GroupPart groupPart = GroupPart.WholeGroup)
     {
         return new LessonCandidate
         {
             WeeklyTask = new WeeklyLessonTask
             {
+                Id = 1,
                 Task = new LessonTask
                 {
                     TeacherId = 1,
                     GroupId = 1,
                     DisciplineId = 1,
                     Type = LessonType.Practice,
-                    DurationAcademicHours = 2
+                    DurationAcademicHours = 2,
+                    GroupPart = groupPart
                 },
                 WeekNumber = weekNumber
             },
@@ -326,7 +566,8 @@ public sealed class LessonCandidateValidationServiceTests
     private static GeneratedLesson CreateScheduledLesson(
         int teacherId,
         int groupId,
-        int timeSlotId)
+        int timeSlotId,
+        GroupPart groupPart = GroupPart.WholeGroup)
     {
         return new GeneratedLesson
         {
@@ -337,58 +578,8 @@ public sealed class LessonCandidateValidationServiceTests
             Date = new DateOnly(2026, 9, 7),
             TimeSlotId = timeSlotId,
             Type = LessonType.Practice,
-            GroupPart = GroupPart.WholeGroup
+            GroupPart = groupPart
         };
-    }
-
-    #endregion
-
-    #region IsValid — дневные ограничения учебной группы
-
-    [Fact]
-    public void IsValid_GroupExceedsDailyLimit_ReturnsFalse()
-    {
-        var scheduledLessons = Enumerable.Range(2, 5)
-            .Select(id => CreateScheduledLesson(
-                teacherId: 2,
-                groupId: 1,
-                timeSlotId: id))
-            .ToList();
-
-        var timeSlots = CreateSequentialTimeSlots(6);
-
-        var result = _service.IsValid(
-            CreateCandidate(),
-            CreateCalendar(),
-            new List<TeacherInput> { CreateTeacher() },
-            new List<TeacherSubjectInput> { CreateAssignment() },
-            timeSlots,
-            scheduledLessons);
-
-        Assert.False(result);
-    }
-
-    [Fact]
-    public void IsValid_GroupExceedsDisciplineDailyLimit_ReturnsFalse()
-    {
-        var scheduledLessons = Enumerable.Range(2, 3)
-            .Select(id => CreateScheduledLesson(
-                teacherId: 2,
-                groupId: 1,
-                timeSlotId: id))
-            .ToList();
-
-        var timeSlots = CreateSequentialTimeSlots(4);
-
-        var result = _service.IsValid(
-            CreateCandidate(),
-            CreateCalendar(),
-            new List<TeacherInput> { CreateTeacher() },
-            new List<TeacherSubjectInput> { CreateAssignment() },
-            timeSlots,
-            scheduledLessons);
-
-        Assert.False(result);
     }
 
     #endregion

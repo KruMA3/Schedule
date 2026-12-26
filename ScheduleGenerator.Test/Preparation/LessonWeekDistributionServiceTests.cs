@@ -17,18 +17,139 @@ public sealed class LessonWeekDistributionServiceTests
     #region Distribute — распределение заданий по неделям
 
     [Fact]
-    public void Distribute_TasksAreDistributedCyclically()
+    public void Distribute_TasksAreDistributedEvenlyAcrossSemester()
     {
         var calendar = CreateCalendar();
-        var tasks = Enumerable.Range(1, 7)
-            .Select(CreateTask)
+
+        var tasks = Enumerable.Range(1, 4)
+            .Select(id => CreateTask(id))
             .ToArray();
 
         var result = _service.Distribute(tasks, calendar);
 
-        Assert.Equal(7, result.Count);
+        Assert.Equal(4, result.Count);
+
         Assert.Equal(
-            new[] { 1, 2, 3, 1, 2, 3, 1 },
+            new[] { 1, 2, 2, 3 },
+            result.Select(item => item.WeekNumber));
+    }
+
+    [Fact]
+    public void Distribute_DifferentDisciplinesAreDistributedIndependently()
+    {
+        var calendar = CreateCalendar();
+
+        var tasks = new[]
+        {
+            CreateTask(1, disciplineId: 1),
+            CreateTask(2, disciplineId: 1),
+            CreateTask(3, disciplineId: 2),
+            CreateTask(4, disciplineId: 2),
+            CreateTask(5, disciplineId: 2)
+        };
+
+        var result = _service.Distribute(tasks, calendar);
+
+        Assert.Equal(
+            new[] { 1, 3 },
+            result
+                .Where(item => item.Task.DisciplineId == 1)
+                .Select(item => item.WeekNumber));
+
+        Assert.Equal(
+            new[] { 1, 2, 3 },
+            result
+                .Where(item => item.Task.DisciplineId == 2)
+                .Select(item => item.WeekNumber));
+    }
+
+    [Fact]
+    public void Distribute_DifferentGroupsAreDistributedIndependently()
+    {
+        var calendar = CreateCalendar();
+
+        var tasks = new[]
+        {
+            CreateTask(1, groupId: 1),
+            CreateTask(2, groupId: 1),
+            CreateTask(3, groupId: 2),
+            CreateTask(4, groupId: 2),
+            CreateTask(5, groupId: 2)
+        };
+
+        var result = _service.Distribute(tasks, calendar);
+
+        Assert.Equal(
+            new[] { 1, 3 },
+            result
+                .Where(item => item.Task.GroupId == 1)
+                .Select(item => item.WeekNumber));
+
+        Assert.Equal(
+            new[] { 1, 2, 3 },
+            result
+                .Where(item => item.Task.GroupId == 2)
+                .Select(item => item.WeekNumber));
+    }
+
+    [Fact]
+    public void Distribute_DifferentGroupsAndDisciplinesAreIndependent()
+    {
+        var calendar = CreateCalendar();
+
+        var tasks = new[]
+        {
+            CreateTask(1, groupId: 1, disciplineId: 1),
+            CreateTask(2, groupId: 1, disciplineId: 1),
+            CreateTask(3, groupId: 1, disciplineId: 2),
+            CreateTask(4, groupId: 1, disciplineId: 2),
+            CreateTask(5, groupId: 1, disciplineId: 2),
+            CreateTask(6, groupId: 2, disciplineId: 1)
+        };
+
+        var result = _service.Distribute(tasks, calendar);
+
+        Assert.Equal(
+            new[] { 1, 3 },
+            result
+                .Where(item =>
+                    item.Task.GroupId == 1 &&
+                    item.Task.DisciplineId == 1)
+                .Select(item => item.WeekNumber));
+
+        Assert.Equal(
+            new[] { 1, 2, 3 },
+            result
+                .Where(item =>
+                    item.Task.GroupId == 1 &&
+                    item.Task.DisciplineId == 2)
+                .Select(item => item.WeekNumber));
+
+        Assert.Equal(
+            new[] { 2 },
+            result
+                .Where(item =>
+                    item.Task.GroupId == 2 &&
+                    item.Task.DisciplineId == 1)
+                .Select(item => item.WeekNumber));
+    }
+
+    [Fact]
+    public void Distribute_LessonTypesAreDistributedTogether()
+    {
+        var calendar = CreateCalendar();
+
+        var tasks = new[]
+        {
+            CreateTask(1, type: LessonType.Lecture),
+            CreateTask(2, type: LessonType.Practice),
+            CreateTask(3, type: LessonType.Course)
+        };
+
+        var result = _service.Distribute(tasks, calendar);
+
+        Assert.Equal(
+            new[] { 1, 2, 3 },
             result.Select(item => item.WeekNumber));
     }
 
@@ -36,9 +157,14 @@ public sealed class LessonWeekDistributionServiceTests
     public void Distribute_TasksArePreservedInOriginalOrder()
     {
         var calendar = CreateCalendar();
-        var tasks = Enumerable.Range(1, 4)
-            .Select(CreateTask)
-            .ToArray();
+
+        var tasks = new[]
+        {
+            CreateTask(1, disciplineId: 1),
+            CreateTask(2, disciplineId: 2),
+            CreateTask(3, disciplineId: 1),
+            CreateTask(4, disciplineId: 2)
+        };
 
         var result = _service.Distribute(tasks, calendar);
 
@@ -58,6 +184,19 @@ public sealed class LessonWeekDistributionServiceTests
             calendar);
 
         Assert.Empty(result);
+    }
+
+    [Fact]
+    public void Distribute_SingleTask_IsPlacedInMiddleOfSemester()
+    {
+        var calendar = CreateCalendar();
+
+        var tasks = new[] { CreateTask(1) };
+
+        var result = _service.Distribute(tasks, calendar);
+
+        Assert.Single(result);
+        Assert.Equal(2, result[0].WeekNumber);
     }
 
     #endregion
@@ -86,6 +225,7 @@ public sealed class LessonWeekDistributionServiceTests
     public void Distribute_TaskContainsNull_ThrowsArgumentNullException()
     {
         var calendar = CreateCalendar();
+
         var tasks = new LessonTask[] { null! };
 
         Assert.Throws<ArgumentNullException>(() =>
@@ -103,14 +243,18 @@ public sealed class LessonWeekDistributionServiceTests
             new DateOnly(2026, 9, 27));
     }
 
-    private static LessonTask CreateTask(int id)
+    private static LessonTask CreateTask(
+        int id,
+        int groupId = 1,
+        int disciplineId = 1,
+        LessonType type = LessonType.Practice)
     {
         return new LessonTask
         {
             TeacherId = id,
-            GroupId = 1,
-            DisciplineId = 1,
-            Type = LessonType.Practice,
+            GroupId = groupId,
+            DisciplineId = disciplineId,
+            Type = type,
             DurationAcademicHours = 2
         };
     }

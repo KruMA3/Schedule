@@ -56,6 +56,8 @@ namespace ScheduleGenerator.Constraints
         {
             ArgumentNullException.ThrowIfNull(firstLesson);
             ArgumentNullException.ThrowIfNull(secondLesson);
+            ArgumentNullException.ThrowIfNull(firstSlot);
+            ArgumentNullException.ThrowIfNull(secondSlot);
 
             if (firstLesson.GroupId != secondLesson.GroupId)
                 return false;
@@ -95,6 +97,8 @@ namespace ScheduleGenerator.Constraints
         {
             ArgumentNullException.ThrowIfNull(firstLesson);
             ArgumentNullException.ThrowIfNull(secondLesson);
+            ArgumentNullException.ThrowIfNull(firstSlot);
+            ArgumentNullException.ThrowIfNull(secondSlot);
 
             if (firstLesson.TeacherId != secondLesson.TeacherId)
                 return false;
@@ -259,25 +263,52 @@ namespace ScheduleGenerator.Constraints
         /// true, если назначение занятия приведёт к превышению лимита;
         /// иначе false.
         /// </returns>
+        /// <summary>
+        /// Проверяет, превышает ли количество пар преподавателя
+        /// за день установленное индивидуальное ограничение.
+        /// </summary>
+        /// <param name="lesson">Проверяемое занятие.</param>
+        /// <param name="teacher">Преподаватель.</param>
+        /// <param name="scheduledLessons">Уже назначенные занятия.</param>
+        /// <param name="timeSlots">Все доступные временные интервалы.</param>
+        /// <returns>
+        /// true, если назначение занятия приведёт к превышению
+        /// дневного лимита преподавателя; иначе false.
+        /// </returns>
         public bool HasTeacherDailyLimitConflict(
             GeneratedLesson lesson,
             TeacherInput teacher,
-            IEnumerable<GeneratedLesson> scheduledLessons)
+            IEnumerable<GeneratedLesson> scheduledLessons,
+            IReadOnlyList<TimeSlot> timeSlots)
         {
             ArgumentNullException.ThrowIfNull(lesson);
             ArgumentNullException.ThrowIfNull(teacher);
             ArgumentNullException.ThrowIfNull(scheduledLessons);
+            ArgumentNullException.ThrowIfNull(timeSlots);
 
-            var teacherDailySlots = scheduledLessons
+            TimeSlot FindTimeSlot(int timeSlotId)
+            {
+                return timeSlots.FirstOrDefault(x => x.Id == timeSlotId)
+                    ?? throw new ArgumentException(
+                        $"Временной интервал с ID {timeSlotId} не найден.",
+                        nameof(timeSlots));
+            }
+
+            var teacherDailyIntervals = scheduledLessons
                 .Where(x =>
                     x.TeacherId == teacher.Id &&
                     x.Date == lesson.Date)
-                .Select(x => x.TimeSlotId)
+                .Select(x => FindTimeSlot(x.TimeSlotId))
+                .Select(x => (x.StartTime, x.EndTime))
                 .ToHashSet();
 
-            teacherDailySlots.Add(lesson.TimeSlotId);
+            var lessonTimeSlot = FindTimeSlot(lesson.TimeSlotId);
 
-            return teacherDailySlots.Count > teacher.MaxPairsPerDay;
+            teacherDailyIntervals.Add((
+                lessonTimeSlot.StartTime,
+                lessonTimeSlot.EndTime));
+
+            return teacherDailyIntervals.Count > teacher.MaxPairsPerDay;
         }
 
         /// <summary>
@@ -312,25 +343,51 @@ namespace ScheduleGenerator.Constraints
         /// true, если назначение занятия приведёт к превышению
         /// пяти пар за день; иначе false.
         /// </returns>
+        /// <summary>
+        /// Проверяет, превышает ли количество пар группы
+        /// за день установленное ограничение.
+        /// </summary>
+        /// <param name="lesson">Проверяемое занятие.</param>
+        /// <param name="scheduledLessons">Уже назначенные занятия.</param>
+        /// <param name="timeSlots">Все доступные временные интервалы.</param>
+        /// <returns>
+        /// true, если назначение занятия приведёт к превышению
+        /// пяти пар за день; иначе false.
+        /// </returns>
         public bool HasGroupDailyLimitConflict(
             GeneratedLesson lesson,
-            IEnumerable<GeneratedLesson> scheduledLessons)
+            IEnumerable<GeneratedLesson> scheduledLessons,
+            IReadOnlyList<TimeSlot> timeSlots)
         {
             ArgumentNullException.ThrowIfNull(lesson);
             ArgumentNullException.ThrowIfNull(scheduledLessons);
+            ArgumentNullException.ThrowIfNull(timeSlots);
 
             const int maxPairsPerDay = 5;
 
-            var groupDailySlots = scheduledLessons
+            TimeSlot FindTimeSlot(int timeSlotId)
+            {
+                return timeSlots.FirstOrDefault(x => x.Id == timeSlotId)
+                    ?? throw new ArgumentException(
+                        $"Временной интервал с ID {timeSlotId} не найден.",
+                        nameof(timeSlots));
+            }
+
+            var groupDailyIntervals = scheduledLessons
                 .Where(x =>
                     x.GroupId == lesson.GroupId &&
                     x.Date == lesson.Date)
-                .Select(x => x.TimeSlotId)
+                .Select(x => FindTimeSlot(x.TimeSlotId))
+                .Select(x => (x.StartTime, x.EndTime))
                 .ToHashSet();
 
-            groupDailySlots.Add(lesson.TimeSlotId);
+            var lessonTimeSlot = FindTimeSlot(lesson.TimeSlotId);
 
-            return groupDailySlots.Count > maxPairsPerDay;
+            groupDailyIntervals.Add((
+                lessonTimeSlot.StartTime,
+                lessonTimeSlot.EndTime));
+
+            return groupDailyIntervals.Count > maxPairsPerDay;
         }
 
         /// <summary>
@@ -339,30 +396,46 @@ namespace ScheduleGenerator.Constraints
         /// </summary>
         /// <param name="lesson">Проверяемое занятие.</param>
         /// <param name="scheduledLessons">Уже назначенные занятия.</param>
+        /// <param name="timeSlots">Все доступные временные интервалы.</param>
         /// <returns>
         /// true, если назначение занятия приведёт к превышению
         /// трёх пар одной дисциплины за день; иначе false.
         /// </returns>
         public bool HasGroupDisciplineDailyLimitConflict(
             GeneratedLesson lesson,
-            IEnumerable<GeneratedLesson> scheduledLessons)
+            IEnumerable<GeneratedLesson> scheduledLessons,
+            IReadOnlyList<TimeSlot> timeSlots)
         {
             ArgumentNullException.ThrowIfNull(lesson);
             ArgumentNullException.ThrowIfNull(scheduledLessons);
+            ArgumentNullException.ThrowIfNull(timeSlots);
 
             const int maxPairsPerDisciplinePerDay = 3;
 
-            var disciplineDailySlots = scheduledLessons
+            TimeSlot FindTimeSlot(int timeSlotId)
+            {
+                return timeSlots.FirstOrDefault(x => x.Id == timeSlotId)
+                    ?? throw new ArgumentException(
+                        $"Временной интервал с ID {timeSlotId} не найден.",
+                        nameof(timeSlots));
+            }
+
+            var disciplineDailyIntervals = scheduledLessons
                 .Where(x =>
                     x.GroupId == lesson.GroupId &&
                     x.DisciplineId == lesson.DisciplineId &&
                     x.Date == lesson.Date)
-                .Select(x => x.TimeSlotId)
+                .Select(x => FindTimeSlot(x.TimeSlotId))
+                .Select(x => (x.StartTime, x.EndTime))
                 .ToHashSet();
 
-            disciplineDailySlots.Add(lesson.TimeSlotId);
+            var lessonTimeSlot = FindTimeSlot(lesson.TimeSlotId);
 
-            return disciplineDailySlots.Count > maxPairsPerDisciplinePerDay;
+            disciplineDailyIntervals.Add((
+                lessonTimeSlot.StartTime,
+                lessonTimeSlot.EndTime));
+
+            return disciplineDailyIntervals.Count > maxPairsPerDisciplinePerDay;
         }
 
         /// <summary>

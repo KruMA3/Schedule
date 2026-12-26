@@ -1,8 +1,4 @@
-﻿
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using ScheduleGenerator.Calendar;
+﻿using ScheduleGenerator.Calendar;
 using ScheduleGenerator.Constraints;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
@@ -38,14 +34,15 @@ public sealed class LessonPlacementValidationServiceTests
     public void IsValid_ValidPlacement_ReturnsTrue()
     {
         var service = CreateService();
+        var candidate = CreateCandidate();
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
             new[] { CreateAssignment() },
-            new[] { CreateTimeSlot() },
+            new[] { candidate.Candidate.TimeSlot },
             Array.Empty<GeneratedLesson>());
 
         Assert.True(result);
@@ -68,13 +65,11 @@ public sealed class LessonPlacementValidationServiceTests
             GroupPart = GroupPart.WholeGroup
         };
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-            CreateTimeSlot(
-                id: 1,
-                startTime: new TimeOnly(8, 30),
-                endTime: new TimeOnly(10, 0)),
-
+            candidate.Candidate.TimeSlot,
             CreateTimeSlot(
                 id: 2,
                 startTime: new TimeOnly(10, 0),
@@ -82,13 +77,94 @@ public sealed class LessonPlacementValidationServiceTests
         };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
             new[] { CreateAssignment() },
             timeSlots,
             new[] { scheduledLesson });
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_AdjacentTimeSlots_DoNotConflict()
+    {
+        var service = CreateService();
+
+        var scheduledLesson = new GeneratedLesson
+        {
+            GroupId = 1,
+            TeacherId = 1,
+            DisciplineId = 2,
+            RoomId = 2,
+            Date = new DateOnly(2026, 9, 1),
+            TimeSlotId = 2,
+            Type = LessonType.Practice,
+            GroupPart = GroupPart.WholeGroup
+        };
+
+        var candidate = CreateCandidate(
+            startTime: new TimeOnly(8, 30),
+            endTime: new TimeOnly(10, 0));
+
+        var timeSlots = new[]
+        {
+            candidate.Candidate.TimeSlot,
+            CreateTimeSlot(
+                id: 2,
+                startTime: new TimeOnly(10, 0),
+                endTime: new TimeOnly(11, 30))
+        };
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup() },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            timeSlots,
+            new[] { scheduledLesson });
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_TimeSlotIsLongerThanLesson_ReturnsTrue()
+    {
+        var service = CreateService();
+
+        var candidate = CreateCandidate(
+            startTime: new TimeOnly(8, 30),
+            endTime: new TimeOnly(10, 15));
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup() },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_ValidCandidateForWholeGroup_ReturnsTrue()
+    {
+        var service = CreateService();
+        var candidate = CreateCandidate();
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup() },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
 
         Assert.True(result);
     }
@@ -103,14 +179,15 @@ public sealed class LessonPlacementValidationServiceTests
         var service = CreateService();
 
         var teacher = CreateTeacher(Array.Empty<int>());
+        var candidate = CreateCandidate();
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { teacher },
             new[] { CreateAssignment() },
-            new[] { CreateTimeSlot() },
+            new[] { candidate.Candidate.TimeSlot },
             Array.Empty<GeneratedLesson>());
 
         Assert.False(result);
@@ -120,14 +197,15 @@ public sealed class LessonPlacementValidationServiceTests
     public void IsValid_RoomCapacityInsufficient_ReturnsFalse()
     {
         var service = CreateService();
+        var candidate = CreateCandidate();
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup(studentCount: 40) },
             new[] { CreateTeacher() },
             new[] { CreateAssignment() },
-            new[] { CreateTimeSlot() },
+            new[] { candidate.Candidate.TimeSlot },
             Array.Empty<GeneratedLesson>());
 
         Assert.False(result);
@@ -142,13 +220,11 @@ public sealed class LessonPlacementValidationServiceTests
             roomId: 1,
             timeSlotId: 2);
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-            CreateTimeSlot(
-                id: 1,
-                startTime: new TimeOnly(8, 30),
-                endTime: new TimeOnly(10, 0)),
-
+            candidate.Candidate.TimeSlot,
             CreateTimeSlot(
                 id: 2,
                 startTime: new TimeOnly(9, 30),
@@ -156,7 +232,7 @@ public sealed class LessonPlacementValidationServiceTests
         };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
@@ -184,13 +260,11 @@ public sealed class LessonPlacementValidationServiceTests
             GroupPart = GroupPart.WholeGroup
         };
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-            CreateTimeSlot(
-                id: 1,
-                startTime: new TimeOnly(8, 30),
-                endTime: new TimeOnly(10, 0)),
-
+            candidate.Candidate.TimeSlot,
             CreateTimeSlot(
                 id: 2,
                 startTime: new TimeOnly(9, 30),
@@ -198,7 +272,7 @@ public sealed class LessonPlacementValidationServiceTests
         };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
@@ -226,13 +300,11 @@ public sealed class LessonPlacementValidationServiceTests
             GroupPart = GroupPart.WholeGroup
         };
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-            CreateTimeSlot(
-                id: 1,
-                startTime: new TimeOnly(8, 30),
-                endTime: new TimeOnly(10, 0)),
-
+            candidate.Candidate.TimeSlot,
             CreateTimeSlot(
                 id: 2,
                 startTime: new TimeOnly(9, 30),
@@ -240,7 +312,7 @@ public sealed class LessonPlacementValidationServiceTests
         };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
@@ -270,18 +342,20 @@ public sealed class LessonPlacementValidationServiceTests
             })
             .ToArray();
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-        CreateTimeSlot(1, new TimeOnly(8, 30), new TimeOnly(10, 0)),
-        CreateTimeSlot(2, new TimeOnly(10, 0), new TimeOnly(11, 30)),
-        CreateTimeSlot(3, new TimeOnly(11, 30), new TimeOnly(13, 0)),
-        CreateTimeSlot(4, new TimeOnly(13, 0), new TimeOnly(14, 30)),
-        CreateTimeSlot(5, new TimeOnly(14, 30), new TimeOnly(16, 0)),
-        CreateTimeSlot(6, new TimeOnly(16, 0), new TimeOnly(17, 30))
-    };
+            candidate.Candidate.TimeSlot,
+            CreateTimeSlot(2, new TimeOnly(10, 0), new TimeOnly(11, 30)),
+            CreateTimeSlot(3, new TimeOnly(11, 30), new TimeOnly(13, 0)),
+            CreateTimeSlot(4, new TimeOnly(13, 0), new TimeOnly(14, 30)),
+            CreateTimeSlot(5, new TimeOnly(14, 30), new TimeOnly(16, 0)),
+            CreateTimeSlot(6, new TimeOnly(16, 0), new TimeOnly(17, 30))
+        };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
@@ -311,16 +385,18 @@ public sealed class LessonPlacementValidationServiceTests
             })
             .ToArray();
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-        CreateTimeSlot(1, new TimeOnly(8, 30), new TimeOnly(10, 0)),
-        CreateTimeSlot(2, new TimeOnly(10, 0), new TimeOnly(11, 30)),
-        CreateTimeSlot(3, new TimeOnly(11, 30), new TimeOnly(13, 0)),
-        CreateTimeSlot(4, new TimeOnly(13, 0), new TimeOnly(14, 30))
-    };
+            candidate.Candidate.TimeSlot,
+            CreateTimeSlot(2, new TimeOnly(10, 0), new TimeOnly(11, 30)),
+            CreateTimeSlot(3, new TimeOnly(11, 30), new TimeOnly(13, 0)),
+            CreateTimeSlot(4, new TimeOnly(13, 0), new TimeOnly(14, 30))
+        };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
@@ -330,27 +406,6 @@ public sealed class LessonPlacementValidationServiceTests
 
         Assert.False(result);
     }
-
-
-    [Fact]
-    public void IsValid_ValidCandidateForWholeGroup_ReturnsTrue()
-    {
-        var service = CreateService();
-
-        var result = service.IsValid(
-            CreateCandidate(),
-            CreateCalendar(),
-            new[] { CreateGroup() },
-            new[] { CreateTeacher() },
-            new[] { CreateAssignment() },
-            new[] { CreateTimeSlot() },
-            Array.Empty<GeneratedLesson>());
-
-        Assert.True(result);
-    }
-    #endregion
-
-    #region Проверка дневных ограничений группы
 
     [Fact]
     public void IsValid_GroupAlreadyHasFiveLessons_ReturnsFalse()
@@ -371,41 +426,20 @@ public sealed class LessonPlacementValidationServiceTests
             })
             .ToArray();
 
+        var candidate = CreateCandidate();
+
         var timeSlots = new[]
         {
-            CreateTimeSlot(
-                id: 1,
-                startTime: new TimeOnly(8, 30),
-                endTime: new TimeOnly(10, 0)),
-
-            CreateTimeSlot(
-                id: 2,
-                startTime: new TimeOnly(10, 0),
-                endTime: new TimeOnly(11, 30)),
-
-            CreateTimeSlot(
-                id: 3,
-                startTime: new TimeOnly(11, 30),
-                endTime: new TimeOnly(13, 0)),
-
-            CreateTimeSlot(
-                id: 4,
-                startTime: new TimeOnly(13, 0),
-                endTime: new TimeOnly(14, 30)),
-
-            CreateTimeSlot(
-                id: 5,
-                startTime: new TimeOnly(14, 30),
-                endTime: new TimeOnly(16, 0)),
-
-            CreateTimeSlot(
-                id: 6,
-                startTime: new TimeOnly(16, 0),
-                endTime: new TimeOnly(17, 30))
+            candidate.Candidate.TimeSlot,
+            CreateTimeSlot(2, new TimeOnly(10, 0), new TimeOnly(11, 30)),
+            CreateTimeSlot(3, new TimeOnly(11, 30), new TimeOnly(13, 0)),
+            CreateTimeSlot(4, new TimeOnly(13, 0), new TimeOnly(14, 30)),
+            CreateTimeSlot(5, new TimeOnly(14, 30), new TimeOnly(16, 0)),
+            CreateTimeSlot(6, new TimeOnly(16, 0), new TimeOnly(17, 30))
         };
 
         var result = service.IsValid(
-            CreateCandidate(),
+            candidate,
             CreateCalendar(),
             new[] { CreateGroup() },
             new[] { CreateTeacher() },
@@ -416,11 +450,121 @@ public sealed class LessonPlacementValidationServiceTests
         Assert.False(result);
     }
 
+    [Fact]
+    public void IsValid_TimeSlotIsShorterThanLesson_ReturnsFalse()
+    {
+        var service = CreateService();
+
+        var candidate = CreateCandidate(
+            startTime: new TimeOnly(8, 30),
+            endTime: new TimeOnly(9, 30));
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup() },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsValid_FirstSubgroupFitsRoom_ReturnsTrue()
+    {
+        var service = CreateService();
+
+        var candidate = CreateCandidate(
+            groupPart: GroupPart.FirstSubgroup);
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup(studentCount: 25) },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_SecondSubgroupFitsRoom_ReturnsTrue()
+    {
+        var service = CreateService();
+
+        var candidate = CreateCandidate(
+            groupPart: GroupPart.SecondSubgroup);
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup(studentCount: 25) },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsValid_FirstSubgroupDoesNotFitRoom_ReturnsFalse()
+    {
+        var service = CreateService();
+
+        var candidate = CreateCandidate(
+            groupPart: GroupPart.FirstSubgroup);
+
+        var result = service.IsValid(
+            candidate,
+            CreateCalendar(),
+            new[] { CreateGroup(studentCount: 25) },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
+
+        var smallRoomCandidate = new LessonRoomCandidate
+        {
+            Candidate = candidate.Candidate,
+            Room = new RoomInput
+            {
+                Id = 1,
+                Number = "205",
+                Capacity = 12,
+                RoomTypeId = 2
+            }
+        };
+
+        result = service.IsValid(
+            smallRoomCandidate,
+            CreateCalendar(),
+            new[] { CreateGroup(studentCount: 25) },
+            new[] { CreateTeacher() },
+            new[] { CreateAssignment() },
+            new[] { candidate.Candidate.TimeSlot },
+            Array.Empty<GeneratedLesson>());
+
+        Assert.False(result);
+    }
+
     #endregion
 
     #region Вспомогательные методы
 
-    private static LessonRoomCandidate CreateCandidate()
+    /// <summary>
+    /// Создаёт кандидата с заданным временным интервалом и аудиторией.
+    /// </summary>
+    private static LessonRoomCandidate CreateCandidate(
+        int weekNumber = 1,
+        DateOnly? date = null,
+        TimeOnly? startTime = null,
+        TimeOnly? endTime = null,
+        GroupPart groupPart = GroupPart.WholeGroup)
     {
         var task = new LessonTask
         {
@@ -428,20 +572,25 @@ public sealed class LessonPlacementValidationServiceTests
             GroupId = 1,
             DisciplineId = 1,
             Type = LessonType.Practice,
-            DurationAcademicHours = 2
+            DurationAcademicHours = 2,
+            GroupPart = groupPart
         };
 
         var weeklyTask = new WeeklyLessonTask
         {
+            Id = 1,
             Task = task,
-            WeekNumber = 1
+            WeekNumber = weekNumber
         };
 
         var candidate = new LessonCandidate
         {
             WeeklyTask = weeklyTask,
-            Date = new DateOnly(2026, 9, 1),
-            TimeSlot = CreateTimeSlot()
+            Date = date ?? new DateOnly(2026, 9, 1),
+            TimeSlot = CreateTimeSlot(
+                id: 1,
+                startTime: startTime ?? new TimeOnly(8, 30),
+                endTime: endTime ?? new TimeOnly(10, 0))
         };
 
         return new LessonRoomCandidate
@@ -513,7 +662,7 @@ public sealed class LessonPlacementValidationServiceTests
         return new TimeSlot
         {
             Id = id,
-            Name = "Первая пара",
+            Name = $"Пара {id}",
             SectorName = "А",
             NumberPair = id,
             StartTime = startTime ?? new TimeOnly(8, 30),

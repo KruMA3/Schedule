@@ -1,4 +1,5 @@
-﻿using ScheduleGenerator.Calendar;
+﻿
+using ScheduleGenerator.Calendar;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Internal;
 using ScheduleGenerator.Preparation;
@@ -21,7 +22,7 @@ public sealed class LessonCandidatePreparationServiceTests
     #region Prepare — формирование кандидатов
 
     [Fact]
-    public void Prepare_ValidInput_ReturnsCandidatesForAllStudyDatesAndTimeSlots()
+    public void Prepare_ValidInput_ReturnsCandidatesForAllStudyDatesAndSuitableTimeSlots()
     {
         var calendar = _calendarService.Build(
             new DateOnly(2026, 9, 7),
@@ -36,6 +37,7 @@ public sealed class LessonCandidatePreparationServiceTests
 
         var result = _service.Prepare(weeklyTasks, calendar, timeSlots);
 
+        // 6 учебных дней * 2 подходящих временных интервала.
         Assert.Equal(12, result.Count);
     }
 
@@ -64,6 +66,27 @@ public sealed class LessonCandidatePreparationServiceTests
     }
 
     [Fact]
+    public void Prepare_ValidInput_ExcludesTimeSlotsWithInsufficientDuration()
+    {
+        var calendar = _calendarService.Build(
+            new DateOnly(2026, 9, 7),
+            new DateOnly(2026, 9, 13));
+
+        var weeklyTasks = new List<WeeklyLessonTask>
+        {
+            CreateWeeklyTask(1)
+        };
+
+        var timeSlots = CreateTimeSlots();
+
+        var result = _service.Prepare(weeklyTasks, calendar, timeSlots);
+
+        Assert.DoesNotContain(
+            result,
+            candidate => candidate.TimeSlot.DurationMinutes < 90);
+    }
+
+    [Fact]
     public void Prepare_MultipleTasks_CreatesCandidatesForEachTask()
     {
         var calendar = _calendarService.Build(
@@ -73,8 +96,8 @@ public sealed class LessonCandidatePreparationServiceTests
         var weeklyTasks = new List<WeeklyLessonTask>
         {
             CreateWeeklyTask(1),
-            CreateWeeklyTask(1),
-            CreateWeeklyTask(1)
+            CreateWeeklyTask(2),
+            CreateWeeklyTask(3)
         };
 
         var timeSlots = CreateTimeSlots();
@@ -167,7 +190,7 @@ public sealed class LessonCandidatePreparationServiceTests
 
         var weeklyTasks = new List<WeeklyLessonTask>
         {
-            CreateWeeklyTask(2)
+            CreateWeeklyTask(1, 2)
         };
 
         Assert.Throws<ArgumentException>(() =>
@@ -178,10 +201,13 @@ public sealed class LessonCandidatePreparationServiceTests
 
     #region Вспомогательные методы
 
-    private static WeeklyLessonTask CreateWeeklyTask(int weekNumber)
+    private static WeeklyLessonTask CreateWeeklyTask(
+        int id,
+        int weekNumber = 1)
     {
         return new WeeklyLessonTask
         {
+            Id = id,
             Task = new LessonTask
             {
                 TeacherId = 1,
@@ -215,6 +241,15 @@ public sealed class LessonCandidatePreparationServiceTests
                 NumberPair = 2,
                 StartTime = new TimeOnly(10, 10),
                 EndTime = new TimeOnly(11, 40)
+            },
+            new()
+            {
+                Id = 3,
+                Name = "Короткий интервал",
+                SectorName = "А",
+                NumberPair = 3,
+                StartTime = new TimeOnly(12, 0),
+                EndTime = new TimeOnly(13, 0)
             }
         };
     }

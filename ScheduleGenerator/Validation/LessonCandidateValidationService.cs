@@ -1,5 +1,4 @@
-﻿using ScheduleGenerator.Calendar;
-using ScheduleGenerator.Constraints;
+﻿using ScheduleGenerator.Constraints;
 using ScheduleGenerator.Models;
 using ScheduleGenerator.Models.Input;
 using ScheduleGenerator.Models.Internal;
@@ -44,6 +43,12 @@ public sealed class LessonCandidateValidationService
 
         var task = candidate.WeeklyTask.Task;
 
+        int requiredDurationMinutes =
+            task.DurationAcademicHours * 45;
+
+        if (candidate.TimeSlot.DurationMinutes < requiredDurationMinutes)
+            return false;
+
         if (_constraints.HasInvalidStudyDay(candidate.Date))
             return false;
 
@@ -77,16 +82,16 @@ public sealed class LessonCandidateValidationService
         if (_constraints.HasTeacherAvailabilityConflict(lesson, teacher))
             return false;
 
-        if (_constraints.HasTeacherDailyLimitConflict(
-                lesson, teacher, scheduledLessons))
+        if (_constraints.HasGroupDailyLimitConflict(
+                lesson, scheduledLessons, timeSlots))
             return false;
 
-        if (_constraints.HasGroupDailyLimitConflict(
-                lesson, scheduledLessons))
+        if (_constraints.HasTeacherDailyLimitConflict(
+                lesson, teacher, scheduledLessons, timeSlots))
             return false;
 
         if (_constraints.HasGroupDisciplineDailyLimitConflict(
-                lesson, scheduledLessons))
+                lesson, scheduledLessons, timeSlots))
             return false;
 
         foreach (var scheduledLesson in scheduledLessons)
@@ -115,6 +120,11 @@ public sealed class LessonCandidateValidationService
         return true;
     }
 
+    /// <summary>
+    /// Создаёт временный объект занятия для проверки ограничений.
+    /// </summary>
+    /// <param name="candidate">Проверяемый кандидат.</param>
+    /// <returns>Занятие, подготовленное для проверки ограничений.</returns>
     private static GeneratedLesson CreateValidationLesson(
         LessonCandidate candidate)
     {
@@ -129,7 +139,7 @@ public sealed class LessonCandidateValidationService
             Date = candidate.Date,
             TimeSlotId = candidate.TimeSlot.Id,
             Type = task.Type,
-            GroupPart = GroupPart.WholeGroup
+            GroupPart = task.GroupPart
         };
     }
 }
