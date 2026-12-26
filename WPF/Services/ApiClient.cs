@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Share.Models;
+using WPF.Models.Generation;
 
 namespace WPF.Services
 {
@@ -25,6 +26,7 @@ namespace WPF.Services
             Logger.Info($"ApiClient создан, baseUrl={baseUrl}");
         }
 
+        // ==================== Универсальные обёртки ====================
 
         private async Task<T?> GetAsync<T>(string url, string name)
         {
@@ -123,6 +125,7 @@ namespace WPF.Services
             return string.IsNullOrWhiteSpace(body) ? $"Ошибка {(status)}" : body;
         }
 
+        // ==================== Disciplines ====================
 
         public Task<List<Disciplines>?> GetDisciplinesAsync()
             => GetAsync<List<Disciplines>>("api/Disciplines", "GET api/Disciplines");
@@ -136,6 +139,7 @@ namespace WPF.Services
         public Task DeleteDisciplineAsync(int id)
             => DeleteAsync($"api/Disciplines/{id}", $"DELETE api/Disciplines/{id}");
 
+        // ==================== Group ====================
 
         public Task<List<Group>?> GetGroupsAsync()
             => GetAsync<List<Group>>("api/Group", "GET api/Group");
@@ -149,6 +153,7 @@ namespace WPF.Services
         public Task DeleteGroupAsync(int id)
             => DeleteAsync($"api/Group/{id}", $"DELETE api/Group/{id}");
 
+        // ==================== Rooms ====================
 
         public Task<List<Rooms>?> GetRoomsAsync()
             => GetAsync<List<Rooms>>("api/Rooms", "GET api/Rooms");
@@ -162,10 +167,21 @@ namespace WPF.Services
         public Task DeleteRoomAsync(int id)
             => DeleteAsync($"api/Rooms/{id}", $"DELETE api/Rooms/{id}");
 
+        // ==================== TypeRooms ====================
 
         public Task<List<TypeRooms>?> GetTypeRoomsAsync()
             => GetAsync<List<TypeRooms>>("api/TypeRooms", "GET api/TypeRooms");
 
+        public Task<TypeRooms?> CreateTypeRoomAsync(TypeRooms model)
+            => PostAsync<TypeRooms>("api/TypeRooms", model, "POST api/TypeRooms");
+
+        public Task<bool> UpdateTypeRoomAsync(int id, TypeRooms model)
+            => PutAsync($"api/TypeRooms/{id}", model, $"PUT api/TypeRooms/{id}");
+
+        public Task DeleteTypeRoomAsync(int id)
+            => DeleteAsync($"api/TypeRooms/{id}", $"DELETE api/TypeRooms/{id}");
+
+        // ==================== Teacher ====================
 
         public Task<List<Teacher>?> GetTeachersAsync()
             => GetAsync<List<Teacher>>("api/Teacher", "GET api/Teacher");
@@ -176,6 +192,7 @@ namespace WPF.Services
         public Task<TeacherSyncResult?> SynchronizeTeachersAsync()
             => PostAsync<TeacherSyncResult>("api/Teacher/synchronize", new { }, "POST api/Teacher/synchronize");
 
+        // ==================== Schedule ====================
 
         public Task<List<Schedule>?> GetScheduleAsync()
             => GetAsync<List<Schedule>>("api/Schedule", "GET api/Schedule");
@@ -189,6 +206,7 @@ namespace WPF.Services
         public Task DeleteScheduleAsync(int id)
             => DeleteAsync($"api/Schedule/{id}", $"DELETE api/Schedule/{id}");
 
+        // ==================== Substitution ====================
 
         public Task<List<Substitution>?> GetSubstitutionsAsync()
             => GetAsync<List<Substitution>>("api/Substitution", "GET api/Substitution");
@@ -202,10 +220,12 @@ namespace WPF.Services
         public Task DeleteSubstitutionAsync(int id)
             => DeleteAsync($"api/Substitution/{id}", $"DELETE api/Substitution/{id}");
 
+        // ==================== Roles ====================
 
         public Task<List<Roles>?> GetRolesAsync()
             => GetAsync<List<Roles>>("api/Roles", "GET api/Roles");
 
+        // ==================== Sectors ====================
 
         public Task<List<Sectors>?> GetSectorsAsync()
             => GetAsync<List<Sectors>>("api/Sectors", "GET api/Sectors");
@@ -219,6 +239,7 @@ namespace WPF.Services
         public Task DeleteSectorAsync(int id)
             => DeleteAsync($"api/Sectors/{id}", $"DELETE api/Sectors/{id}");
 
+        // ==================== TeacherSubjects ====================
 
         public Task<List<TeacherSubjects>?> GetTeacherSubjectsAsync()
             => GetAsync<List<TeacherSubjects>>("api/TeacherSubjects", "GET api/TeacherSubjects");
@@ -235,6 +256,16 @@ namespace WPF.Services
 
         public Task DeleteTeacherSubjectAsync(int id)
             => DeleteAsync($"api/TeacherSubjects/{id}", $"DELETE api/TeacherSubjects/{id}");
+
+        // ==================== Генерация расписания ====================
+
+        public Task<GenerationResult?> GenerateScheduleAsync(GenerateScheduleRequestDto request)
+            => PostAsync<GenerationResult>("api/ScheduleGeneration/generate", request,
+                "POST api/ScheduleGeneration/generate");
+
+        public Task<object?> ValidateScheduleAsync(object request)
+            => PostAsync<object>("api/ScheduleGeneration/validate", request,
+                "POST api/ScheduleGeneration/validate");
     }
 
     /// <summary>

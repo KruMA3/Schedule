@@ -11,9 +11,15 @@
             <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="Составление расписания" Foreground="White" FontSize="18"
                            FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+
                 <TextBlock Text="Неделя с:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <DatePicker x:Name="WeekStartPicker" Width="130" Margin="0,0,12,0"
                             SelectedDateChanged="WeekStartPicker_Changed"/>
+
+                <TextBlock Text="Семестр с:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <DatePicker x:Name="SemesterStartPicker" Width="120" Margin="0,0,8,0"/>
+                <TextBlock Text="по:" Foreground="White" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <DatePicker x:Name="SemesterEndPicker" Width="120" Margin="0,0,12,0"/>
 
                 <TextBlock Text="Режим:" Foreground="White" VerticalAlignment="Center" Margin="8,0,4,0"/>
                 <RadioButton x:Name="ModeScheduleRadio" Content="Расписание"
@@ -22,6 +28,7 @@
                 <RadioButton x:Name="ModeSubstitutionRadio" Content="Замена"
                              Foreground="White" GroupName="Mode"
                              Margin="0,0,12,0" Checked="Mode_Changed"/>
+
                 <Button Content="Автогенерация" Style="{StaticResource BtnAdd}" Click="AutoGenerate_Click"/>
                 <Button Content="Сохранить в БД" Style="{StaticResource BtnAdd}" Click="Save_Click"/>
                 <Button Content="Очистить" Style="{StaticResource BtnBlue}" Click="Clear_Click"/>

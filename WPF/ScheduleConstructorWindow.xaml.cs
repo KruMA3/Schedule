@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using WPF.Models.Generation;
 using WPF.Services;
 
 namespace WPF
@@ -84,6 +85,9 @@ namespace WPF
             InitializeComponent();
             _api = api;
             WeekStartPicker.SelectedDate = _weekStart;
+
+            SemesterStartPicker.SelectedDate = new DateTime(2026, 9, 1);
+            SemesterEndPicker.SelectedDate = new DateTime(2027, 1, 31);
 
             Loaded += async (_, _) =>
             {
@@ -696,7 +700,6 @@ namespace WPF
             return int.TryParse(digits, out var n) ? n : 1;
         }
 
-
         private void Clear_Click(object sender, RoutedEventArgs e)
         {
             _rows.Clear();
@@ -890,5 +893,154 @@ namespace WPF
             Logger.Info("Окно составления расписания закрыто");
             Close();
         }
+
+        // ==================== Автогенерация ====================
+
+        private async void AutoGenerate_Click(object sender, RoutedEventArgs e)
+        {
+            if (SemesterStartPicker.SelectedDate is not DateTime startDate ||
+                SemesterEndPicker.SelectedDate is not DateTime endDate)
+            {
+                MessageBox.Show("Выберите даты начала и окончания семестра.", "Автогенерация",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var start = DateOnly.FromDateTime(startDate);
+            var end = DateOnly.FromDateTime(endDate);
+            if (start > end)
+            {
+                MessageBox.Show("Дата начала семестра должна быть не позже даты окончания.", "Автогенерация",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            var confirm = MessageBox.Show(
+                $"Сгенерировать расписание на период {start:dd.MM.yyyy} — {end:dd.MM.yyyy}?\n" +
+                "Текущие строки будут заменены.",
+                "Автогенерация", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+
+            try
+            {
+                var request = new GenerateScheduleRequestDto
+                {
+                    AcademicTermNumber = 1,
+                    SemesterStart = start,
+                    SemesterEnd = end,
+                    TimeSlots = _allSectors.Select(sl => new TimeSlotDto
+                    {
+                        Id = sl.Id,
+                        Name = sl.Name,
+                        SectorName = sl.SectorName,
+                        NumberPair = NumberOfPair(sl),
+                        StartTime = TimeOnly.FromTimeSpan(sl.StartTime),
+                        EndTime = TimeOnly.FromTimeSpan(sl.EndTime)
+                    }).ToList()
+                };
+
+                var result = await _api.GenerateScheduleAsync(request);
+                if (result == null)
+                {
+                    MessageBox.Show("Сервер не вернул результат генерации.", "Автогенерация",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                _rows.Clear();
+                int skipped = 0;
+                foreach (var lesson in result.Lessons)
+                {
+                    var group = _groups.FirstOrDefault(g => g.Id == lesson.GroupId);
+                    var teacher = _teachers.FirstOrDefault(t => t.Id == lesson.TeacherId);
+                    var discipline = _disciplines.FirstOrDefault(d => d.Id == lesson.DisciplineId);
+                    var room = _rooms.FirstOrDefault(r => r.Id == lesson.RoomId);
+                    var sector = _allSectors.FirstOrDefault(x => x.Id == lesson.TimeSlotId);
+                    var ts = _teacherSubjects.FirstOrDefault(x =>
+                        x.TeacherId == lesson.TeacherId &&
+                        x.GroupId == lesson.GroupId &&
+                        x.DisciplinesId == lesson.DisciplineId);
+
+                    if (group == null || teacher == null || discipline == null ||
+                        room == null || sector == null || ts == null)
+                    {
+                        skipped++;
+                        continue;
+                    }
+
+                    int dayOfWeek = (int)lesson.Date.DayOfWeek;
+                    if (dayOfWeek == 0) dayOfWeek = 7;
+                    if (dayOfWeek > Days.Length) { skipped++; continue; }
+
+                    _rows.Add(new ScheduleRow
+                    {
+                        DayOfWeek = dayOfWeek,
+                        DayName = Days[dayOfWeek - 1],
+                        PairNumber = NumberOfPair(sector),
+                        SectorName = sector.SectorName,
+                        GroupId = group.Id,
+                        GroupName = group.Name,
+                        TeacherSubjectId = ts.Id,
+                        TeacherId = teacher.Id,
+                        TeacherName = BuildTeacherName(teacher),
+                        DisciplineName = discipline.Name,
+                        RoomId = room.Id,
+                        RoomNumber = room.Number,
+                        RoomCountPlace = room.CountPlace,
+                        GroupCount = group.Count,
+                        GroupScope = ConvertGroupPart(lesson.GroupPart),
+                        TypeWeek = TypeWeek.EveryWeek,
+                        PairType = ConvertLessonType(lesson.Type),
+                        IsSubstitution = _isSubstitutionMode
+                    });
+                }
+
+                Build();
+
+                var msg = $"Статус: {result.Status}\n" +
+                          $"Занятий: {result.Lessons.Count}\n" +
+                          $"Пропущено при сопоставлении: {skipped}\n" +
+                          $"Неразмещённых задач: {result.UnplacedTasks.Count}\n" +
+                          $"Конфликтов: {result.Conflicts.Count}";
+                if (result.Conflicts.Count > 0)
+                    msg += "\n\n" + string.Join("\n", result.Conflicts
+                        .Take(10)
+                        .Select(c => $"{c.Code}: {c.Message}"));
+
+                MessageBox.Show(msg, "Автогенерация",
+                    MessageBoxButton.OK,
+                    result.Status == "Failed" ? MessageBoxImage.Warning : MessageBoxImage.Information);
+
+                Logger.Info($"Автогенерация: статус={result.Status}, занятий={result.Lessons.Count}, " +
+                            $"неразмещённых={result.UnplacedTasks.Count}, конфликтов={result.Conflicts.Count}, " +
+                            $"пропущено={skipped}");
+            }
+            catch (HttpRequestException ex)
+            {
+                Logger.Warn("Ошибка API при автогенерации", ex);
+                MessageBox.Show($"Ошибка API:\n{ex.Message}", "Автогенерация",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Ошибка автогенерации", ex);
+                MessageBox.Show($"Ошибка автогенерации:\n{ex.Message}", "Автогенерация",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private static GroupScope ConvertGroupPart(string? part) => part switch
+        {
+            "FirstSubgroup" => GroupScope.FirstSubgroup,
+            "SecondSubgroup" => GroupScope.SecondSubgroup,
+            _ => GroupScope.WholeGroup
+        };
+
+        private static PairType ConvertLessonType(string? type) => type switch
+        {
+            "Lecture" => PairType.LectureTime,
+            "Course" => PairType.CourseTime,
+            _ => PairType.PracticeTime
+        };
     }
 }
