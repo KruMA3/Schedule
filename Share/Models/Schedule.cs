@@ -27,6 +27,9 @@ namespace Share.Models
         public int AcademicTerm { get; set; }
 
         /// <summary>
+        /// Тип распределения занятия по группе.
+        /// </summary>
+        public PairType PairType { get; set; }
         /// Тип распределения групп.
         /// </summary>
         public GroupScope GroupScope { get; set; }

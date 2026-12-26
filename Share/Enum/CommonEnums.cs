@@ -1,6 +1,9 @@
 ﻿namespace Share.Enum
 {
     /// <summary>
+    /// Тип пары.
+    /// </summary>
+    public enum PairType
     /// Тип группы.
     /// </summary>
     public enum GroupScope
