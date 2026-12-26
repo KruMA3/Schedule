@@ -1,3 +1,4 @@
+
 ﻿
 using Share.Enum;
 using System.ComponentModel.DataAnnotations;
@@ -33,6 +34,11 @@ namespace Share.Models
         public GroupScope GroupScope { get; set; }
 
         /// <summary>
+        /// Тип пары.
+        /// </summary>
+        public PairType PairType { get; set; }
+
+        /// <summary>
         /// День недели (от 1 до 7).
         /// </summary>
         [Range(1, 7, ErrorMessage = "День недели должен быть от 1 до 7")]
@@ -47,14 +53,6 @@ namespace Share.Models
         /// Дата занятия.
         /// </summary>
         public DateTime Date { get; set; }
-<<<<<<< HEAD
-=======
-
-        /// <summary>
-        /// Тип пары.
-        /// </summary>
-        public PairType PairType { get; set; }
->>>>>>> b15f003 (feat(RestAPI): добавить контроллеры генерации расписания)
 
         /// <summary>
         /// Связанные аудитории.
